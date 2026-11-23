@@ -1,0 +1,10 @@
+# Original game files: bring your own (see README)
+/assets
+
+# Generated from the game's executable during the build: never commit
+/generated/
+
+# Build output and logs
+/out/
+*.log
+/CMakeUserPresets.json

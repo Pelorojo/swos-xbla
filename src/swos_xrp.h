@@ -120,6 +120,26 @@ struct Chapter {
   uint16_t value;
 };
 
+// XENT: the state as the match function is entered (sub_8216F090), before its own setup draws
+// from it and derives from it (the form number, the kits and sprite banks, ...): Rand, the
+// pieces of XSET, the two TeamGames the menu built for the match (0x8253A560 and 0x8253AC08,
+// 0x6A8 apart; sub_82198020 picks the kits and sprite banks from them; 0x825438D8 is only the
+// match's own copy of them, for the highlights) and the TeamFiles the match's two pointers
+// show. Playback puts it back there and lets the game set the match up again.
+inline constexpr Piece kEntryPieces[] = {{0x824F11DE, 1}, {0x824F12FC, 2}, {0x8253A560, 2 * 0x6A8}};
+inline std::vector<Piece> g_entryPieces;
+inline std::vector<uint8_t> g_entry;  // the pieces' bytes, taken by NoteMatchEntry
+inline void NoteMatchEntry(const uint8_t* base) {
+  g_entryPieces.assign(std::begin(kEntryPieces), std::end(kEntryPieces));
+  g_entryPieces.insert(g_entryPieces.end(), std::begin(kSetPieces), std::end(kSetPieces));
+  for (int t = 0; t < 2; ++t) {
+    const uint32_t a = R32(base, kMatchTeams + 4 * t);
+    if (a >= 0x82490000 && a < 0x826E4B4C - kTeamFileBytes) g_entryPieces.push_back({a, kTeamFileBytes});
+  }
+  g_entry.clear();
+  for (const Piece& p : g_entryPieces) g_entry.insert(g_entry.end(), base + p.addr, base + p.addr + p.len);
+}
+
 struct Recording {
   bool on = false;
   bool frameOpen = false;  // a match-loop iteration started and its sprites are not taken yet
@@ -129,6 +149,10 @@ struct Recording {
   uint8_t pendingPad[2 * kPadBytes] = {};   // taken at the top of the iteration open now
   std::vector<uint8_t> pendingSim;
   uint32_t noSpritePass = 0;                // iterations that ended without a sprite pass
+  std::vector<uint8_t> reads;               // XRDS: the pad reads, run-length (NoteRead)
+  uint8_t readPads[2 * kPadBytes] = {};     // the cycle being read (users 0, 1)
+  uint8_t readOk = 0;                       // bit per user: the read succeeded
+  size_t lastRun = SIZE_MAX;                // offset of the last run in `reads`
   std::vector<uint32_t> offsets;
   std::vector<Chapter> chapters;
   uint16_t lastHalf = 0xFFFF;
@@ -272,6 +296,39 @@ inline void CaptureFrame(const uint8_t* base) {
   r.offsets.push_back(start);
 }
 
+// Every pad read of the game (sub_82214150, users 0..3 in turn), as the game was given it. The
+// match reads once per iteration, inside its work; other loops (the frames before the kick-off,
+// a replay, the statistics) read on their own. XRDS keeps them all, run-length: a run is u32 the
+// iteration (frames committed so far: an iteration's own read carries its number, a read after
+// its sprite pass the next one's), u8 flags (1: inside the iteration's work, 2/4: user 0/1's
+// read succeeded), u16 how many reads in a row, then 2 x 12 bytes XINPUT_GAMEPAD of users 0, 1.
+constexpr uint32_t kReadRunBytes = 4 + 1 + 2 + 2 * kPadBytes;
+inline void NoteRead(uint32_t user, bool ok, const uint8_t* gamepad) {
+  Recording& r = g_rec;
+  if (!r.on || user > 1) return;
+  if (ok) std::memcpy(r.readPads + user * kPadBytes, gamepad, kPadBytes);
+  else std::memset(r.readPads + user * kPadBytes, 0, kPadBytes);
+  r.readOk = uint8_t((r.readOk & ~(1u << user)) | (ok ? 1u << user : 0u));
+  if (user != 1) return;  // a cycle is complete with user 1's read
+  const uint32_t it = uint32_t(r.offsets.size());
+  const uint8_t flags = uint8_t((r.frameOpen ? 1 : 0) | r.readOk << 1);
+  if (r.lastRun != SIZE_MAX) {
+    uint8_t* last = r.reads.data() + r.lastRun;
+    if (R32(last, 0) == it && last[4] == flags && R16(last, 5) < 0xFFFF &&
+        std::memcmp(last + 7, r.readPads, 2 * kPadBytes) == 0) {
+      W16(last + 5, R16(last, 5) + 1);
+      return;
+    }
+  }
+  r.lastRun = r.reads.size();
+  r.reads.resize(r.lastRun + kReadRunBytes);
+  uint8_t* q = r.reads.data() + r.lastRun;
+  W32(q, it);
+  q[4] = flags;
+  W16(q + 5, 1);
+  std::memcpy(q + 7, r.readPads, 2 * kPadBytes);
+}
+
 // ---- writing ----------------------------------------------------------------------------------
 
 inline void PutPieceList(std::vector<uint8_t>& out, const std::vector<Piece>& pieces) {
@@ -339,6 +396,16 @@ inline std::vector<uint8_t> BuildFile(const Recording& r) {
   PutPieceList(xset, r.setPieces);
   xset.insert(xset.end(), r.set.begin(), r.set.end());
   chunks.push_back(MakeChunk(Fourcc('X', 'S', 'E', 'T'), std::move(xset), true));
+  if (!g_entry.empty()) {
+    std::vector<uint8_t> xent;
+    PutPieceList(xent, g_entryPieces);
+    xent.insert(xent.end(), g_entry.begin(), g_entry.end());
+    chunks.push_back(MakeChunk(Fourcc('X', 'E', 'N', 'T'), std::move(xent), true));
+  }
+  std::vector<uint8_t> xrds(4);
+  W32(xrds.data(), uint32_t(r.reads.size() / kReadRunBytes));
+  xrds.insert(xrds.end(), r.reads.begin(), r.reads.end());
+  chunks.push_back(MakeChunk(Fourcc('X', 'R', 'D', 'S'), std::move(xrds), true));
   std::vector<uint8_t> xsim;
   PutPieceList(xsim, std::vector<Piece>(std::begin(kSimPieces), std::end(kSimPieces)));
   xsim.insert(xsim.end(), r.sim.begin(), r.sim.end());
@@ -397,7 +464,7 @@ inline bool WriteXrp(const std::string& path, const std::vector<uint8_t>& data) 
 
 // The match is over: the result screen (sub_820B6FA8) is about to show, which every way out of
 // the match loop passes, a quit from the pause menu too. Patch in the final score and write.
-inline void MatchEnd(const uint8_t* base) {
+inline void MatchEnd(const uint8_t* base, bool playback = false) {
   Recording& r = g_rec;
   if (!r.on) return;
   r.on = false;
@@ -407,7 +474,14 @@ inline void MatchEnd(const uint8_t* base) {
   W16(r.meta.data() + kMetaScoreOff, R16(base, kTeam1Goals));
   W16(r.meta.data() + kMetaScoreOff + 2, R16(base, kTeam2Goals));
   const std::vector<uint8_t> file = BuildFile(r);
+  g_entry.clear();  // XENT belongs to the match after the function's entry only
   const std::string dir = ReplayDir();
+  if (playback) {  // a recording played again (swos_xrp_play.h): only to compare with it
+    const bool ok = WriteXrp(dir + "\\PLAYBACK.XRP", file);
+    Log("wrote PLAYBACK.XRP (%u bytes): %s", uint32_t(file.size()), ok ? "ok" : "FAILED");
+    r = Recording{};
+    return;
+  }
   const bool ok = WriteXrp(dir + "\\LATEST.XRP", file);
   char name[32];
   const std::time_t t = std::time(nullptr);

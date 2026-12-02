@@ -145,6 +145,37 @@ rig's `.swr` from: the rig plays the match from the pads and compares Rand, the 
 clock, the score and the game state every frame; `scripts/xrp_verify.py` then compares every
 sprite of the picture it recorded (`--record-replay`) with FRMS.
 
+### `XENT` (deflated) -- the state as the match function is entered
+
+The same piece list, taken when the match function sub_8216F090 is entered, before its own
+setup draws from it and derives from it (the form number, the kits, the sprite banks): Rand
+(0x824F11DE, 0x824F12FC..FD), the two TeamGames the menu built for the match (0x8253A560,
+2 x 0x6A8: sub_82198020 picks the kits and sprite banks from them), the pieces of XSET, and the
+TeamFiles the match's pointers show. Only in the first match after the function's entry (it can
+loop back and play another one; that one has no XENT).
+
+### `XRDS` (deflated) -- every pad read
+
+The match reads the pads once per iteration, inside its work, a little after XPAD was taken;
+other loops read on their own (the frames before the kick-off, a replay, the statistics). XRDS
+keeps every read of users 0 and 1 (sub_82214150, the XInputGetState import) as the game was
+given it, run-length:
+
+| Size | Field |
+|----|----|
+| 4 | run count |
+| 31 each | iteration u32 (frames committed so far), flags u8 (1: inside the iteration's work, 2 / 4: user 0 / 1's read succeeded), reads in a row u16, 2 x 12 bytes `XINPUT_GAMEPAD` of users 0 and 1 |
+
+## Playback in this port
+
+`SWOS_PLAY_XRP=<file>` arms it (`src/swos_xrp_play.h`). The next match the game starts (any
+friendly: its teams are replaced) becomes the recorded one: at the match function's entry XENT
+goes back in (older files without it: XSET, and Rand worked out from XSIM and the form number),
+then every read of users 0 and 1 is answered from XRDS in its order. Every iteration's XSIM
+record and every FRMS frame is compared with the recording; `replays\xrp.log` names the first
+that differs. The match is recorded again to `replays\PLAYBACK.XRP`. F10 hands the pads back.
+`SWOS_XRP_STOP=<frames>` (tests) writes the recording after that many frames.
+
 ### Planned
 
 - `XHSH` per frame a hash over this game's own match state, so this port can verify its own

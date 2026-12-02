@@ -19,6 +19,7 @@
 
 #include "swos_record.h"
 #include "swos_xrp.h"
+#include "swos_xrp_play.h"
 
 // --- result panel: close as soon as play resumes ----------------------------
 //
@@ -361,10 +362,8 @@ u16 HostButtons() {
 
 extern "C" void __imp__sub_82214150(PPCContext& ctx, u8* base);
 
-REX_HOOK_RAW(sub_82214150) {
-  const u32 user = ctx.r3.u32;
-  const u32 state = ctx.r4.u32;
-  __imp__sub_82214150(ctx, base);
+// The pad as the title gets it: the real one, with the keyboard added to user 0's.
+static void GivePad(PPCContext& ctx, u8* base, u32 user, u32 state) {
   KbLog("state", user, KeyboardButtons(), WindowFocused(), ctx.r3.u32);
   swosrec::g_base = base;
   if (state != 0 && ctx.r3.u32 == 0) swosrec::NotePad(user, base + state);  // the pad as it is
@@ -389,6 +388,26 @@ REX_HOOK_RAW(sub_82214150) {
   base[state + 5] = static_cast<u8>(buttons);
   StoreU32(base, state, LoadU32(base, state) + (changes << 16));  // a new packet when keys change
   swosrec::NotePad(0, base + state);
+}
+
+REX_HOOK_RAW(sub_82214150) {
+  const u32 user = ctx.r3.u32;
+  const u32 state = ctx.r4.u32;
+  __imp__sub_82214150(ctx, base);
+  GivePad(ctx, base, user, state);
+  if (state && swosxrpplay::Active()) {  // SWOS_PLAY_XRP: the recorded read instead
+    if (WindowFocused() && KeyDown(VK_F10)) {
+      swosxrpplay::Stop("F10");
+    } else {
+      bool ok = false;
+      u32 packet = 0;
+      if (swosxrpplay::AnswerRead(user, ok, base + state + 4, packet)) {
+        ctx.r3.u64 = ok ? 0 : 0x48F;  // ERROR_DEVICE_NOT_CONNECTED
+        StoreU32(base, state, packet);
+      }
+    }
+  }
+  if (state) swosxrp::NoteRead(user, ctx.r3.u32 == 0, base + state + 4);  // what the title was given
 }
 
 namespace {
@@ -473,7 +492,10 @@ REX_HOOK_RAW(sub_82214160) {
 
 REX_MIDASM_HOOK(RecordMatchLoopTop, (PPCContext& ctx)) {
   (void)ctx;
-  if (swosrec::g_base) swosxrp::FrameOpen(swosrec::g_base);
+  if (swosrec::g_base) {
+    swosxrp::FrameOpen(swosrec::g_base);
+    swosxrpplay::CheckSim();
+  }
   if (swosrec::g_base) swosrec::OnMatchFrame(swosrec::g_base);
 }
 REX_MIDASM_AT(RecordMatchLoopTop, 0x8216F800, before, ctx);
@@ -522,18 +544,32 @@ REX_HOOK_RAW(sub_82164B50) {
 // caller; every way out of the match loop passes it), and the function returning ends it too.
 extern "C" void __imp__sub_820B6FA8(PPCContext& ctx, u8* base);
 REX_HOOK_RAW(sub_820B6FA8) {
-  swosxrp::MatchEnd(base);
+  const bool playback = swosxrpplay::Active();
+  swosxrpplay::Stop("the match is over");
+  swosxrp::MatchEnd(base, playback);
   __imp__sub_820B6FA8(ctx, base);
 }
 
 extern "C" void __imp__sub_8216F090(PPCContext& ctx, u8* base);
 REX_HOOK_RAW(sub_8216F090) {
+  swosxrpplay::OnMatchEntry(base);  // SWOS_PLAY_XRP: this match becomes the recorded one
+  swosxrp::NoteMatchEntry(base);    // XENT
   __imp__sub_8216F090(ctx, base);
-  swosxrp::MatchEnd(base);
+  const bool playback = swosxrpplay::Active();
+  swosxrpplay::Stop("the match function returned");
+  swosxrp::MatchEnd(base, playback);
 }
 
 extern "C" void __imp__sub_82197A68(PPCContext& ctx, u8* base);
 REX_HOOK_RAW(sub_82197A68) {
   __imp__sub_82197A68(ctx, base);
   swosxrp::CaptureFrame(base);
+  swosxrpplay::CheckFrame();
+  // (tests: SWOS_XRP_STOP=<frames> writes the recording after that many frames, the match goes on)
+  static const long stopAt = std::getenv("SWOS_XRP_STOP") ? std::atol(std::getenv("SWOS_XRP_STOP")) : 0;
+  if (stopAt > 0 && swosxrp::g_rec.on && long(swosxrp::g_rec.offsets.size()) >= stopAt) {
+    const bool playback = swosxrpplay::Active();
+    swosxrpplay::Stop("SWOS_XRP_STOP");
+    swosxrp::MatchEnd(base, playback);
+  }
 }

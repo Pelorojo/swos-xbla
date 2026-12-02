@@ -3,7 +3,7 @@
 # The SDK package provides rexglue_project and the rexglue_setup_* functions.
 
 cmake_minimum_required(VERSION 3.25)
-project(swos LANGUAGES CXX)
+project(swos LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -30,6 +30,10 @@ endif ()
 
 rexglue_setup_target(swos)
 target_link_libraries(swos PRIVATE swos_common)
+
+# miniz (third_party/miniz, public domain): deflate and CRC-32 for the .XRP recordings.
+add_library(swos_miniz OBJECT src/miniz_impl.c)
+target_link_libraries(swos PRIVATE swos_miniz)
 
 # Runtime config next to the exe: settings (swos.toml) and the SDL pad
 # mappings. Copied only if missing, so local edits in the build folder stay.

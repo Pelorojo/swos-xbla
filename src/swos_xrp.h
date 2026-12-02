@@ -1,0 +1,342 @@
+// swos_xrp.h - whole-match recordings in the .XRP format (docs/XRP_FORMAT.md).
+//
+// Every match is recorded: from the first iteration of the match loop, a frame after each
+// sprite pass of the loop, written when the result screen comes up (the match is over or was
+// quit). The file goes to replays\LATEST.XRP next to the executable and to a dated copy.
+//
+// The chunks shared with SWOS United's .SRP (META, FRMS, SEEK, CHAP) are laid out exactly as
+// that game's src/srp_writer.c lays them out; XPAD is this format's own.
+#pragma once
+
+#include <cstdarg>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
+#include <string>
+#include <vector>
+
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+
+#include "swos_record.h"  // swosrec::g_pad: the pad state the game last read
+
+#include "miniz_port.h"
+
+namespace swosxrp {
+
+// ---- where things live in the game (big-endian guest memory) --------------------------------
+constexpr uint32_t kSortedSprites = 0x82539CC8;  // pointers, back to front (sub_82197A68)
+constexpr uint32_t kNumSprites = 0x82538EAC;     // u16
+constexpr uint32_t kGraphicsTable = 0x824AF27C;  // pointer to the table of SpriteGraphics pointers
+constexpr uint32_t kCameraX = 0x82539C50, kCameraY = 0x82539C58;  // whole pixels (s16)
+constexpr uint32_t kTeam1Goals = 0x8253B4A0, kTeam2Goals = 0x8253B4A4;  // u16
+constexpr uint32_t kCrowdState = 0x82671AD0;                           // u16
+constexpr uint32_t kClockUnits = 0x824F1E64, kClockTens = 0x824F1E65, kClockHundreds = 0x824F1E66;
+constexpr uint32_t kAdvertLine = 0x824F1E78;  // u16
+constexpr uint32_t kGameState = 0x824F20F0;   // u16
+constexpr uint32_t kHalfNumber = 0x824F2124;  // u16: 1, 2 (extra time: 1, 2 again)
+constexpr uint32_t kPitch = 0x825433C0, kMaxSubstitutes = 0x8253B304;  // u16
+constexpr uint32_t kGameName = 0x8253B2B0, kGameRound = 0x8253B2D8;    // 40 bytes each
+constexpr uint32_t kTopTeamGame = 0x8253A560, kBottomTeamGame = 0x8253AC08;
+
+// Sprite fields (SWOS United's Sprite, rgd_schema.py)
+constexpr uint32_t kSprX = 30, kSprY = 34, kSprZ = 38, kSprDestX = 58, kSprDestY = 60, kSprImage = 70;
+// SpriteGraphics: centre
+constexpr uint32_t kGfxCentreX = 16, kGfxCentreY = 18;
+
+constexpr int kDosToAmiga = 114;   // DOS sprite numbers are SWOS United's (Amiga) + 114
+constexpr int kHudZ = 8000;        // sprites at z >= this are the screen-pinned HUD
+constexpr int kMaxSprites = 78;    // as SWOS United's _sortedSprites
+constexpr uint16_t kTickRate = 60;
+
+constexpr uint32_t kTeamBytes = 1018;
+constexpr uint32_t kMetaBytes = 2 + 2 + 2 + 2 + 4 + 32 + 4 + 2 + 2 + 2 + 40 + 40 + 2 * kTeamBytes;
+constexpr uint32_t kMetaScoreOff = 2 + 2 + 2 + 2 + 4 + 32;
+constexpr uint32_t kFrameHead = 20, kSpriteBytes = 6, kPadBytes = 12;
+constexpr uint32_t kSeekInterval = 50;
+
+constexpr uint32_t Fourcc(char a, char b, char c, char d) {
+  return uint32_t(uint8_t(a)) << 24 | uint32_t(uint8_t(b)) << 16 | uint32_t(uint8_t(c)) << 8 | uint8_t(d);
+}
+
+inline uint16_t R16(const uint8_t* base, uint32_t a) { return uint16_t(base[a] << 8 | base[a + 1]); }
+inline uint32_t R32(const uint8_t* base, uint32_t a) {
+  return uint32_t(base[a]) << 24 | uint32_t(base[a + 1]) << 16 | uint32_t(base[a + 2]) << 8 | base[a + 3];
+}
+inline void W16(uint8_t* p, uint32_t v) { p[0] = uint8_t(v >> 8); p[1] = uint8_t(v); }
+inline void W32(uint8_t* p, uint32_t v) {
+  p[0] = uint8_t(v >> 24); p[1] = uint8_t(v >> 16); p[2] = uint8_t(v >> 8); p[3] = uint8_t(v);
+}
+
+struct Chapter {
+  uint32_t frame;
+  uint8_t kind, team;
+  uint16_t value;
+};
+
+struct Recording {
+  bool on = false;
+  bool frameOpen = false;  // a match-loop iteration started and its sprites are not taken yet
+  std::vector<uint8_t> meta, frms, pads;
+  std::vector<uint32_t> offsets;
+  std::vector<Chapter> chapters;
+  uint16_t lastHalf = 0xFFFF;
+};
+
+inline Recording g_rec;
+
+// replays\xrp.log: one line per match (started, frames, where it was written or why not).
+inline std::string ReplayDir();
+inline void Log(const char* fmt, ...) {
+  static FILE* f = std::fopen((ReplayDir() + "\\xrp.log").c_str(), "a");
+  if (!f) return;
+  va_list ap;
+  va_start(ap, fmt);
+  std::vfprintf(f, fmt, ap);
+  va_end(ap);
+  std::fputc('\n', f);
+  std::fflush(f);
+}
+
+// ---- recording --------------------------------------------------------------------------------
+
+// META: the teams, competition and pitch as the match was set up, taken with the first frame
+// (the match function sets parts of it up itself before its loop).
+inline void BuildMeta(const uint8_t* base) {
+  Recording& r = g_rec;
+  r.meta.assign(kMetaBytes, 0);
+  uint8_t* q = r.meta.data();
+  W16(q, 1);                      q += 2;  // meta version
+  W16(q, 320);                    q += 2;  // screen width
+  W16(q, 16 | 32 | 256);          q += 2;  // the view is recorded; the XBLA style
+  W16(q, 256);                    q += 2;  // the view height the match is simulated in
+  W32(q, uint32_t(std::time(nullptr))); q += 4;
+  std::snprintf(reinterpret_cast<char*>(q), 32, "%s", "SWOS XBLA port"); q += 32;
+  q += 4;                                  // the final score, at the end
+  W16(q, R16(base, kPitch));      q += 2;
+  W16(q, R16(base, kMaxSubstitutes)); q += 2;
+  W16(q, 0);                      q += 2;
+  std::memcpy(q, base + kGameName, 40);  q += 40;
+  std::memcpy(q, base + kGameRound, 40); q += 40;
+  std::memcpy(q, base + kTopTeamGame, kTeamBytes); q += kTeamBytes;  // big-endian already
+  std::memcpy(q, base + kBottomTeamGame, kTeamBytes);
+}
+
+// The top of an iteration of the match loop (0x8216F800). The first one with no recording
+// running starts one: the match function can play several matches in one call (it loops
+// back after the result screen), so its entry is not where a match starts.
+inline void FrameOpen() {
+  if (!g_rec.on) {
+    g_rec = Recording{};
+    g_rec.on = true;
+    Log("match start");
+  }
+  g_rec.frameOpen = true;
+}
+
+// SWOS United's Sprite_WalkedOff: a player who reached his exit point while the teams leave.
+inline bool WalkedOff(const uint8_t* base, uint32_t s) {
+  const uint16_t st = R16(base, kGameState);
+  if (st != 23 && st != 24 && st != 25 && st != 26) return false;
+  const int16_t z = int16_t(R16(base, s + kSprZ)), destX = int16_t(R16(base, s + kSprDestX));
+  if (z >= kHudZ || destX <= 590) return false;
+  const int dx = int16_t(R16(base, s + kSprX)) - destX;
+  const int dy = int16_t(R16(base, s + kSprY)) - int16_t(R16(base, s + kSprDestY));
+  return dx >= -12 && dx <= 12 && dy >= -12 && dy <= 12;
+}
+
+inline void AddChapter(uint8_t kind, uint8_t team, uint16_t value) {
+  g_rec.chapters.push_back({uint32_t(g_rec.offsets.size()), kind, team, value});
+}
+
+// After the sprite pass (sub_82197A68): one frame, if a match-loop iteration is open.
+inline void CaptureFrame(const uint8_t* base) {
+  Recording& r = g_rec;
+  if (!r.on || !r.frameOpen) return;
+  r.frameOpen = false;
+  if (r.offsets.empty()) BuildMeta(base);
+
+  const uint32_t start = uint32_t(r.frms.size());
+  r.frms.resize(start + kFrameHead + kMaxSprites * kSpriteBytes);
+  uint8_t* h = r.frms.data() + start;
+  W32(h + 2, uint32_t(R16(base, kCameraX)) << 16);
+  W32(h + 6, uint32_t(R16(base, kCameraY)) << 16);
+  W16(h + 10, R16(base, kTeam1Goals));
+  W16(h + 12, R16(base, kTeam2Goals));
+  W16(h + 14, R16(base, kCrowdState));
+  W16(h + 16, base[kClockHundreds] * 100 + base[kClockTens] * 10 + base[kClockUnits]);
+  W16(h + 18, uint16_t(R16(base, kAdvertLine) + 1));
+
+  uint32_t count = 0;
+  const uint32_t table = R32(base, kGraphicsTable);
+  int n = R16(base, kNumSprites);
+  if (n > kMaxSprites) n = kMaxSprites;
+  for (int i = 0; i < n; ++i) {
+    const uint32_t s = R32(base, kSortedSprites + 4 * i);
+    if (!s) continue;
+    const int16_t dosImage = int16_t(R16(base, s + kSprImage));
+    const int16_t z = int16_t(R16(base, s + kSprZ));
+    if (dosImage < 0 || z >= kHudZ) continue;
+    const int image = dosImage - kDosToAmiga;
+    if (image < 0 || !table) continue;
+    const uint32_t g = R32(base, table + 4 * dosImage);
+    if (!g || WalkedOff(base, s)) continue;
+    uint8_t* p = h + kFrameHead + count * kSpriteBytes;
+    W16(p, uint16_t(image));
+    W16(p + 2, uint16_t(int16_t(R16(base, s + kSprX)) - int16_t(R16(base, g + kGfxCentreX))));
+    W16(p + 4, uint16_t(int16_t(R16(base, s + kSprY)) - int16_t(R16(base, g + kGfxCentreY)) - z));
+    ++count;
+  }
+  W16(h, count);
+  r.frms.resize(start + kFrameHead + count * kSpriteBytes);
+
+  // Chapters: each half's start, every goal (as SWOS United's ReplayRec_FrameEnd).
+  const uint16_t half = R16(base, kHalfNumber);
+  if (r.offsets.empty() || half != r.lastHalf) {
+    AddChapter(2, 0, half);
+    r.lastHalf = half;
+  }
+  if (!r.offsets.empty()) {
+    const uint8_t* prev = r.frms.data() + r.offsets.back();
+    h = r.frms.data() + start;
+    if (R16(h, 10) > R16(prev, 10)) AddChapter(1, 1, R16(h, 10));
+    if (R16(h, 12) > R16(prev, 12)) AddChapter(1, 2, R16(h, 12));
+  }
+
+  const size_t pad = r.pads.size();
+  r.pads.resize(pad + 2 * kPadBytes);
+  std::memcpy(r.pads.data() + pad, swosrec::g_pad, 2 * kPadBytes);
+  r.offsets.push_back(start);
+}
+
+// ---- writing ----------------------------------------------------------------------------------
+
+struct Chunk {
+  uint32_t fourcc;
+  std::vector<uint8_t> data;
+  uint32_t raw;
+};
+
+// Raw deflate when it saves anything (as srp_writer.c's chunk_make), else stored.
+inline Chunk MakeChunk(uint32_t fourcc, std::vector<uint8_t> raw, bool compress) {
+  Chunk c{fourcc, std::move(raw), 0};
+  c.raw = uint32_t(c.data.size());
+  if (compress && c.raw > 256) {
+    std::vector<uint8_t> packed(mz_compressBound(c.raw));
+    const size_t n = tdefl_compress_mem_to_mem(
+        packed.data(), packed.size(), c.data.data(), c.raw,
+        tdefl_create_comp_flags_from_zip_params(MZ_BEST_COMPRESSION, -MZ_DEFAULT_WINDOW_BITS, MZ_DEFAULT_STRATEGY));
+    if (n > 0 && n < c.raw) {
+      packed.resize(n);
+      c.data = std::move(packed);
+    }
+  }
+  return c;
+}
+
+inline std::vector<uint8_t> BuildFile(const Recording& r) {
+  const uint32_t frames = uint32_t(r.offsets.size());
+  std::vector<uint8_t> seek(8 + ((frames + kSeekInterval - 1) / kSeekInterval) * 12);
+  W16(seek.data(), kSeekInterval);
+  W32(seek.data() + 4, (frames + kSeekInterval - 1) / kSeekInterval);
+  for (uint32_t i = 0, f = 0; f < frames; ++i, f += kSeekInterval) {
+    uint8_t* p = seek.data() + 8 + i * 12;
+    W32(p, f);
+    W32(p + 4, r.offsets[f]);
+    W32(p + 8, 0);  // no sounds yet
+  }
+  std::vector<uint8_t> chap(4 + r.chapters.size() * 8);
+  W32(chap.data(), uint32_t(r.chapters.size()));
+  for (size_t i = 0; i < r.chapters.size(); ++i) {
+    uint8_t* p = chap.data() + 4 + i * 8;
+    W32(p, r.chapters[i].frame);
+    p[4] = r.chapters[i].kind;
+    p[5] = r.chapters[i].team;
+    W16(p + 6, r.chapters[i].value);
+  }
+
+  std::vector<Chunk> chunks;
+  chunks.push_back(MakeChunk(Fourcc('M', 'E', 'T', 'A'), r.meta, false));
+  chunks.push_back(MakeChunk(Fourcc('F', 'R', 'M', 'S'), r.frms, true));
+  chunks.push_back(MakeChunk(Fourcc('S', 'E', 'E', 'K'), std::move(seek), false));
+  chunks.push_back(MakeChunk(Fourcc('C', 'H', 'A', 'P'), std::move(chap), false));
+  chunks.push_back(MakeChunk(Fourcc('X', 'P', 'A', 'D'), r.pads, true));
+
+  constexpr uint32_t kHeader = 32, kDir = 16;
+  size_t total = kHeader + chunks.size() * kDir;
+  for (const Chunk& c : chunks) total += c.data.size();
+  std::vector<uint8_t> file(total, 0);
+  uint8_t* f = file.data();
+  std::memcpy(f, "SWXR", 4);
+  W16(f + 4, 1);          // version
+  W16(f + 6, 2 | 4);      // seek, chapters (no audio yet)
+  W16(f + 8, kTickRate);
+  W16(f + 10, 0);         // quirks
+  W16(f + 12, 0x2A0);
+  W16(f + 14, 0x370);
+  W32(f + 16, frames);
+  W16(f + 20, uint16_t(chunks.size()));
+  uint32_t off = uint32_t(kHeader + chunks.size() * kDir);
+  for (size_t i = 0; i < chunks.size(); ++i) {
+    uint8_t* d = f + kHeader + i * kDir;
+    W32(d, chunks[i].fourcc);
+    W32(d + 4, off);
+    W32(d + 8, uint32_t(chunks[i].data.size()));
+    W32(d + 12, chunks[i].raw);
+    std::memcpy(f + off, chunks[i].data.data(), chunks[i].data.size());
+    off += uint32_t(chunks[i].data.size());
+  }
+  W32(f + 24, uint32_t(mz_crc32(MZ_CRC32_INIT, f + kHeader, total - kHeader)));
+  return file;
+}
+
+// replays\ next to the executable
+inline std::string ReplayDir() {
+  char path[MAX_PATH];
+  const DWORD n = GetModuleFileNameA(nullptr, path, MAX_PATH);
+  std::string dir(path, n);
+  const size_t slash = dir.find_last_of("\\/");
+  dir = (slash == std::string::npos ? std::string(".") : dir.substr(0, slash)) + "\\replays";
+  CreateDirectoryA(dir.c_str(), nullptr);
+  return dir;
+}
+
+inline bool WriteXrp(const std::string& path, const std::vector<uint8_t>& data) {
+  const std::string tmp = path + ".tmp";
+  FILE* f = std::fopen(tmp.c_str(), "wb");
+  if (!f) return false;
+  const bool ok = std::fwrite(data.data(), 1, data.size(), f) == data.size();
+  if (std::fclose(f) != 0 || !ok) {
+    std::remove(tmp.c_str());
+    return false;
+  }
+  return MoveFileExA(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+}
+
+// The match is over: the result screen (sub_820B6FA8) is about to show, which every way out of
+// the match loop passes, a quit from the pause menu too. Patch in the final score and write.
+inline void MatchEnd(const uint8_t* base) {
+  Recording& r = g_rec;
+  if (!r.on) return;
+  r.on = false;
+  r.frameOpen = false;
+  Log("match end: %u frames", uint32_t(r.offsets.size()));
+  if (r.offsets.empty()) return;
+  W16(r.meta.data() + kMetaScoreOff, R16(base, kTeam1Goals));
+  W16(r.meta.data() + kMetaScoreOff + 2, R16(base, kTeam2Goals));
+  const std::vector<uint8_t> file = BuildFile(r);
+  const std::string dir = ReplayDir();
+  const bool ok = WriteXrp(dir + "\\LATEST.XRP", file);
+  char name[32];
+  const std::time_t t = std::time(nullptr);
+  std::tm tm{};
+  localtime_s(&tm, &t);
+  std::strftime(name, sizeof name, "%Y%m%d-%H%M%S.XRP", &tm);
+  const bool ok2 = WriteXrp(dir + "\\" + name, file);
+  Log("wrote %s (%u bytes): %s", name, uint32_t(file.size()), ok && ok2 ? "ok" : "FAILED");
+  r = Recording{};
+}
+
+}  // namespace swosxrp

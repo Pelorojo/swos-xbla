@@ -18,6 +18,7 @@
 #include <string>
 
 #include "swos_record.h"
+#include "swos_xrp.h"
 
 // --- result panel: close as soon as play resumes ----------------------------
 //
@@ -472,6 +473,7 @@ REX_HOOK_RAW(sub_82214160) {
 
 REX_MIDASM_HOOK(RecordMatchLoopTop, (PPCContext& ctx)) {
   (void)ctx;
+  swosxrp::FrameOpen();
   if (swosrec::g_base) swosrec::OnMatchFrame(swosrec::g_base);
 }
 REX_MIDASM_AT(RecordMatchLoopTop, 0x8216F800, before, ctx);
@@ -508,4 +510,30 @@ REX_HOOK_RAW(sub_82164B50) {
     if (f) std::fprintf(f, "%u %08X\n", swosrec::g_frame - 1, static_cast<u32>(ctx.lr));
   }
   __imp__sub_82164B50(ctx, base);
+}
+
+// --- .XRP: every match recorded (src/swos_xrp.h, docs/XRP_FORMAT.md) -------------------------
+//
+// A recording starts with the first iteration of the match loop (swosxrp::FrameOpen at
+// 0x8216F800) and takes a frame after each sprite pass sub_82197A68 that follows one - the
+// sorted sprite list then holds exactly what the frame drew. The instant replay and the
+// highlights run the same sprite pass but not the loop, so they are never recorded. It is
+// written when the match function sub_8216F090 calls the result screen sub_820B6FA8 (its only
+// caller; every way out of the match loop passes it), and the function returning ends it too.
+extern "C" void __imp__sub_820B6FA8(PPCContext& ctx, u8* base);
+REX_HOOK_RAW(sub_820B6FA8) {
+  swosxrp::MatchEnd(base);
+  __imp__sub_820B6FA8(ctx, base);
+}
+
+extern "C" void __imp__sub_8216F090(PPCContext& ctx, u8* base);
+REX_HOOK_RAW(sub_8216F090) {
+  __imp__sub_8216F090(ctx, base);
+  swosxrp::MatchEnd(base);
+}
+
+extern "C" void __imp__sub_82197A68(PPCContext& ctx, u8* base);
+REX_HOOK_RAW(sub_82197A68) {
+  __imp__sub_82197A68(ctx, base);
+  swosxrp::CaptureFrame(base);
 }

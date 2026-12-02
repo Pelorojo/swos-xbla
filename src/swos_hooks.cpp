@@ -7,6 +7,7 @@
 #include <rex/ppc/midasm.h>
 
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 #define WIN32_LEAN_AND_MEAN
@@ -78,7 +79,10 @@ REX_HOOK_RAW(sub_82179F90) {
   CloseResultPanelIfInPlay(base);
 }
 
-// --- debug: log the recolour shader's hue table (temporary) -----------------
+// --- debug: log the recolour shader's hue table (SWOS_HUE_LOG) ---------------
+//
+// Off unless the environment variable SWOS_HUE_LOG is set (to anything). Kept until the
+// replayer's hair/skin hue offset is settled, then this hook can go.
 //
 // sub_820B0A98(effect, list) fills Recolour.fx's float4 hues[16] (on its own stack frame at
 // r1-432+112, 16 bytes each) from a 16-entry DOS colour table (s16 each; list 0 = the default
@@ -93,6 +97,11 @@ float LoadF32(const u8* base, u32 addr) {
   float f;
   std::memcpy(&f, &v, 4);
   return f;
+}
+
+bool HueLogEnabled() {
+  static const bool on = std::getenv("SWOS_HUE_LOG") != nullptr;
+  return on;
 }
 
 void LogHues(const u8* base, u32 list, u32 sp) {
@@ -128,7 +137,7 @@ REX_HOOK_RAW(sub_820B0A98) {
   const u32 list = ctx.r4.u32;
   const u32 sp = ctx.r1.u32;
   __imp__sub_820B0A98(ctx, base);
-  LogHues(base, list, sp);
+  if (HueLogEnabled()) LogHues(base, list, sp);
 }
 
 // --- crowd: the side stands cheer with their team ----------------------------

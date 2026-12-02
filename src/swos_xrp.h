@@ -1,7 +1,7 @@
 // swos_xrp.h - whole-match recordings in the .XRP format (docs/XRP_FORMAT.md).
 //
-// Every match is recorded: from the first iteration of the match loop, a frame after each
-// sprite pass of the loop, written when the result screen comes up (the match is over or was
+// Every match is recorded: from the first iteration of the match loop, per iteration the state
+// and pads at its top (XSIM, XPAD) and the picture its sprite pass drew (FRMS), written when the result screen comes up (the match is over or was
 // quit). The file goes to replays\LATEST.XRP next to the executable and to a dated copy.
 //
 // The chunks shared with SWOS United's .SRP (META, FRMS, SEEK, CHAP) are laid out exactly as
@@ -57,6 +57,50 @@ constexpr uint32_t kMetaScoreOff = 2 + 2 + 2 + 2 + 4 + 32;
 constexpr uint32_t kFrameHead = 20, kSpriteBytes = 6, kPadBytes = 12;
 constexpr uint32_t kSeekInterval = 50;
 
+// ---- the match's own state: XSET (once, at the start) and XSIM (every iteration) -------------
+// Both are lists of guest memory pieces (docs/XRP_FORMAT.md): what SWOS United's replay rig needs
+// to rebuild the match and replay it from XPAD (scripts/xgd_convert.py names the addresses).
+struct Piece {
+  uint32_t addr, len;
+};
+constexpr uint32_t kMatchTeams = 0x8266B70C;  // 2 pointers to the TeamFiles the match was given
+constexpr uint32_t kTeamFileBytes = 684;
+inline constexpr Piece kSetPieces[] = {
+    {0x8266B70C, 0x10},  // the match's two TeamFile pointers, the form number (0x8266B714)
+    {0x82509E50, 2 * kTeamFileBytes},  // a friendly's two TeamFiles
+    {0x824F2120, 0x10},  // the team kicking off (0x824F2128), the team playing up (0x824F212C)
+    {0x825433C0, 2},     // pitch number and type
+    {0x8253B300, 8},     // substitutes: allowed, on the bench
+    {0x82543330, 0x50},  // the competition's rules (friendly, extra time, penalties, cards)
+    {0x82539C8C, 0x10},  // the pads' fire counters as the menus left them
+};
+inline constexpr Piece kSimPieces[] = {
+    {0x824F11DE, 1},      // Rand: key
+    {0x824F12FC, 2},      // Rand: index, seed
+    {0x824F1D10, 4},      // the match's tick
+    {0x824F1E60, 0x20},   // the clock, the advert boards
+    {0x824F1F78, 0x17C},  // both teams' statistics and TeamGeneralInfo, stoppage timers, game state
+    {0x82539C0C, 2},      // the frame counter
+    {0x82539C4C, 0x10},   // the camera (16.16)
+    {0x8253B4A0, 8},      // the goals
+    // onScreen (+84) of every sprite the rig keeps: shadow, ball, both goals, 22 players,
+    // numbers, mark, booked, referee, corner flag
+    {0x824A75C0 + 84, 2}, {0x824A7550 + 84, 2}, {0x824A78D0 + 84, 2}, {0x824A7940 + 84, 2},
+    {0x824A6BB0 + 0 * 112 + 84, 2}, {0x824A6BB0 + 1 * 112 + 84, 2}, {0x824A6BB0 + 2 * 112 + 84, 2},
+    {0x824A6BB0 + 3 * 112 + 84, 2}, {0x824A6BB0 + 4 * 112 + 84, 2}, {0x824A6BB0 + 5 * 112 + 84, 2},
+    {0x824A6BB0 + 6 * 112 + 84, 2}, {0x824A6BB0 + 7 * 112 + 84, 2}, {0x824A6BB0 + 8 * 112 + 84, 2},
+    {0x824A6BB0 + 9 * 112 + 84, 2}, {0x824A6BB0 + 10 * 112 + 84, 2}, {0x824A6BB0 + 11 * 112 + 84, 2},
+    {0x824A6BB0 + 12 * 112 + 84, 2}, {0x824A6BB0 + 13 * 112 + 84, 2}, {0x824A6BB0 + 14 * 112 + 84, 2},
+    {0x824A6BB0 + 15 * 112 + 84, 2}, {0x824A6BB0 + 16 * 112 + 84, 2}, {0x824A6BB0 + 17 * 112 + 84, 2},
+    {0x824A6BB0 + 18 * 112 + 84, 2}, {0x824A6BB0 + 19 * 112 + 84, 2}, {0x824A6BB0 + 20 * 112 + 84, 2},
+    {0x824A6BB0 + 21 * 112 + 84, 2},
+    {0x824A6A60 + 84, 2}, {0x824A6AD0 + 84, 2}, {0x824A6980 + 84, 2}, {0x824A6B40 + 84, 2},
+    {0x824A5B88 + 84, 2}, {0x824A57A8 + 84, 2},
+};
+
+// The piece list's head: u16 version 1, u16 count, then u32 address and u32 length each.
+inline void PutPieceList(std::vector<uint8_t>& out, const std::vector<Piece>& pieces);
+
 constexpr uint32_t Fourcc(char a, char b, char c, char d) {
   return uint32_t(uint8_t(a)) << 24 | uint32_t(uint8_t(b)) << 16 | uint32_t(uint8_t(c)) << 8 | uint8_t(d);
 }
@@ -80,6 +124,11 @@ struct Recording {
   bool on = false;
   bool frameOpen = false;  // a match-loop iteration started and its sprites are not taken yet
   std::vector<uint8_t> meta, frms, pads;
+  std::vector<uint8_t> set, sim;            // XSET's pieces' bytes, XSIM's per iteration
+  std::vector<Piece> setPieces;             // XSET's list (the TeamFiles' are found at the start)
+  uint8_t pendingPad[2 * kPadBytes] = {};   // taken at the top of the iteration open now
+  std::vector<uint8_t> pendingSim;
+  uint32_t noSpritePass = 0;                // iterations that ended without a sprite pass
   std::vector<uint32_t> offsets;
   std::vector<Chapter> chapters;
   uint16_t lastHalf = 0xFFFF;
@@ -127,13 +176,26 @@ inline void BuildMeta(const uint8_t* base) {
 // The top of an iteration of the match loop (0x8216F800). The first one with no recording
 // running starts one: the match function can play several matches in one call (it loops
 // back after the result screen), so its entry is not where a match starts.
-inline void FrameOpen() {
-  if (!g_rec.on) {
-    g_rec = Recording{};
-    g_rec.on = true;
+inline void FrameOpen(const uint8_t* base) {
+  Recording& r = g_rec;
+  if (!r.on) {
+    r = Recording{};
+    r.on = true;
     Log("match start");
+    // XSET: the setup, as the first iteration starts (the replay rig's record 0)
+    r.setPieces.assign(std::begin(kSetPieces), std::end(kSetPieces));
+    for (int i = 0; i < 2; ++i) {
+      const uint32_t t = R32(base, kMatchTeams + 4 * i);
+      if (t >= 0x82490000 && t < 0x826E4B4C - kTeamFileBytes) r.setPieces.push_back({t, kTeamFileBytes});
+    }
+    for (const Piece& p : r.setPieces) r.set.insert(r.set.end(), base + p.addr, base + p.addr + p.len);
   }
-  g_rec.frameOpen = true;
+  if (r.frameOpen) ++r.noSpritePass;  // the last one drew nothing: its state is replaced
+  r.frameOpen = true;
+  // XSIM and XPAD: the state and the pads as this iteration starts
+  r.pendingSim.clear();
+  for (const Piece& p : kSimPieces) r.pendingSim.insert(r.pendingSim.end(), base + p.addr, base + p.addr + p.len);
+  std::memcpy(r.pendingPad, swosrec::g_pad, sizeof r.pendingPad);
 }
 
 // SWOS United's Sprite_WalkedOff: a player who reached his exit point while the teams leave.
@@ -205,13 +267,23 @@ inline void CaptureFrame(const uint8_t* base) {
     if (R16(h, 12) > R16(prev, 12)) AddChapter(1, 2, R16(h, 12));
   }
 
-  const size_t pad = r.pads.size();
-  r.pads.resize(pad + 2 * kPadBytes);
-  std::memcpy(r.pads.data() + pad, swosrec::g_pad, 2 * kPadBytes);
+  r.pads.insert(r.pads.end(), r.pendingPad, r.pendingPad + sizeof r.pendingPad);
+  r.sim.insert(r.sim.end(), r.pendingSim.begin(), r.pendingSim.end());
   r.offsets.push_back(start);
 }
 
 // ---- writing ----------------------------------------------------------------------------------
+
+inline void PutPieceList(std::vector<uint8_t>& out, const std::vector<Piece>& pieces) {
+  const size_t at = out.size();
+  out.resize(at + 4 + 8 * pieces.size());
+  W16(out.data() + at, 1);
+  W16(out.data() + at + 2, uint16_t(pieces.size()));
+  for (size_t i = 0; i < pieces.size(); ++i) {
+    W32(out.data() + at + 4 + 8 * i, pieces[i].addr);
+    W32(out.data() + at + 8 + 8 * i, pieces[i].len);
+  }
+}
 
 struct Chunk {
   uint32_t fourcc;
@@ -263,6 +335,14 @@ inline std::vector<uint8_t> BuildFile(const Recording& r) {
   chunks.push_back(MakeChunk(Fourcc('S', 'E', 'E', 'K'), std::move(seek), false));
   chunks.push_back(MakeChunk(Fourcc('C', 'H', 'A', 'P'), std::move(chap), false));
   chunks.push_back(MakeChunk(Fourcc('X', 'P', 'A', 'D'), r.pads, true));
+  std::vector<uint8_t> xset;
+  PutPieceList(xset, r.setPieces);
+  xset.insert(xset.end(), r.set.begin(), r.set.end());
+  chunks.push_back(MakeChunk(Fourcc('X', 'S', 'E', 'T'), std::move(xset), true));
+  std::vector<uint8_t> xsim;
+  PutPieceList(xsim, std::vector<Piece>(std::begin(kSimPieces), std::end(kSimPieces)));
+  xsim.insert(xsim.end(), r.sim.begin(), r.sim.end());
+  chunks.push_back(MakeChunk(Fourcc('X', 'S', 'I', 'M'), std::move(xsim), true));
 
   constexpr uint32_t kHeader = 32, kDir = 16;
   size_t total = kHeader + chunks.size() * kDir;
@@ -322,7 +402,7 @@ inline void MatchEnd(const uint8_t* base) {
   if (!r.on) return;
   r.on = false;
   r.frameOpen = false;
-  Log("match end: %u frames", uint32_t(r.offsets.size()));
+  Log("match end: %u frames (%u iterations without a sprite pass)", uint32_t(r.offsets.size()), r.noSpritePass);
   if (r.offsets.empty()) return;
   W16(r.meta.data() + kMetaScoreOff, R16(base, kTeam1Goals));
   W16(r.meta.data() + kMetaScoreOff + 2, R16(base, kTeam2Goals));

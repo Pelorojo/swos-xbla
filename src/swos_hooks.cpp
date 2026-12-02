@@ -473,7 +473,7 @@ REX_HOOK_RAW(sub_82214160) {
 
 REX_MIDASM_HOOK(RecordMatchLoopTop, (PPCContext& ctx)) {
   (void)ctx;
-  swosxrp::FrameOpen();
+  if (swosrec::g_base) swosxrp::FrameOpen(swosrec::g_base);
   if (swosrec::g_base) swosrec::OnMatchFrame(swosrec::g_base);
 }
 REX_MIDASM_AT(RecordMatchLoopTop, 0x8216F800, before, ctx);

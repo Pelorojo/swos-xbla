@@ -96,18 +96,58 @@ events at their call sites in this game's code.
 
 ## Chunks of this format
 
+Iteration j of the match loop gives one record in each per-frame chunk: XSIM and XPAD hold
+the state and the pads at its top (0x8216F800, before its work), FRMS the picture its sprite
+pass drew. So XSIM record j + 1 is the state FRMS frame j shows, and record j is what a
+re-simulation starts frame j from.
+
 ### `XPAD` (deflated) -- the input
 
-Per frame 2 x 12 bytes: `XINPUT_GAMEPAD` of users 0 and 1 as the game read it for that frame
-(buttons u16, left trigger u8, right trigger u8, sticks LX LY RX RY s16). The raw pad, not
-direction bits: the game makes its directions from the stick itself (dead zone 1029,
-0x824A9F2C), and a re-simulation has to do the same.
+Per iteration 2 x 12 bytes: `XINPUT_GAMEPAD` of users 0 and 1 as the game was last given them
+at the top of the iteration (buttons u16, left trigger u8, right trigger u8, sticks LX LY RX RY
+s16). The raw pad, not direction bits: the game makes its directions from the stick itself
+(dead zone 1029, 0x824A9F2C), and a re-simulation has to do the same.
+
+### `XSET` (deflated) -- the setup
+
+Pieces of the game's memory as the first iteration starts. A piece list, then the pieces'
+bytes in its order:
+
+| Size | Field |
+|----|----|
+| 2 | version (1) |
+| 2 | piece count |
+| 8 each | address u32, length u32 |
+
+| Address | Length | What |
+|----|----|----|
+| 0x8266B70C | 0x10 | the two TeamFile pointers of the match, the form number (0x8266B714) |
+| 0x82509E50 | 2 x 684 | a friendly's two TeamFiles |
+| 0x824F2120 | 0x10 | the team kicking off (0x824F2128), the team playing up (0x824F212C) |
+| 0x825433C0 | 2 | pitch number and type |
+| 0x8253B300 | 8 | substitutes allowed, on the bench |
+| 0x82543330 | 0x50 | the competition's rules: friendly, extra time, penalties, cards |
+| 0x82539C8C | 0x10 | the pads' fire counters as the menus left them |
+| (pointer) | 684 each | the TeamFiles the two pointers name, when they point into the game |
+
+### `XSIM` (deflated) -- the state, every iteration
+
+The same piece list, then for every iteration the pieces' bytes (509 bytes a record):
+Rand (key 0x824F11DE, index and seed 0x824F12FC), the tick 0x824F1D10, the clock and the
+advert boards 0x824F1E60..7F, both teams' statistics and TeamGeneralInfo with the stoppage
+timers and the game state 0x824F1F78..20F3, the frame counter 0x82539C0C, the camera
+0x82539C4C..5B, the goals 0x8253B4A0, and `onScreen` (+84) of the 32 sprites a re-simulation
+takes it from (the game decides it with its HD camera, which runs on the machine's real frame
+time).
+
+Together XSET, XSIM and XPAD are what SWOS United's `scripts/xrp_convert.py` makes its replay
+rig's `.swr` from: the rig plays the match from the pads and compares Rand, the camera, the
+clock, the score and the game state every frame; `scripts/xrp_verify.py` then compares every
+sprite of the picture it recorded (`--record-replay`) with FRMS.
 
 ### Planned
 
-- `XSET` the setup at kick-off as this game holds it (both TeamFiles, tactics, options, Rand
-  state), from which a re-simulation builds the match.
 - `XHSH` per frame a hash over this game's own match state, so this port can verify its own
-  recordings and SWOS United's re-simulation can name the first frame that differs.
+  recordings.
 - `XCAM` the Enhanced camera (focus 0x82671BA4 / BA8, zoom), for playback in the HD look.
 - `XSND` the XACT cues the game played.

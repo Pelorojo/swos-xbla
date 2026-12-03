@@ -17,3 +17,6 @@ resolution_scale_y = 1
 
 [gpu.xenos]
 swap_post_effect = 'fxaa'  # cheap edge smoothing; 'none' to turn off
+
+[swos]
+auto_save = false       # true: every match also kept as replays\YYYYMMDD-HHMMSS.XRP, not only LATEST.XRP

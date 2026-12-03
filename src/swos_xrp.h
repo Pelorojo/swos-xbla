@@ -2,7 +2,8 @@
 //
 // Every match is recorded: from the first iteration of the match loop, per iteration the state
 // and pads at its top (XSIM, XPAD) and the picture its sprite pass drew (FRMS), written when the result screen comes up (the match is over or was
-// quit). The file goes to replays\LATEST.XRP next to the executable and to a dated copy.
+// quit). The file goes to replays\LATEST.XRP (Documents\SWOSX) and, with [swos] auto_save on, to
+// a dated copy.
 //
 // The chunks shared with SWOS United's .SRP (META, FRMS, SEEK, CHAP) are laid out exactly as
 // that game's src/srp_writer.c lays them out; XPAD is this format's own.
@@ -21,6 +22,7 @@
 #include <windows.h>
 
 #include "swos_paths.h"
+#include "swos_settings.h"
 #include "swos_record.h"  // swosrec::g_pad: the pad state the game last read
 
 #include "miniz_port.h"
@@ -480,13 +482,16 @@ inline void MatchEnd(const uint8_t* base, bool playback = false) {
     return;
   }
   const bool ok = WriteXrp(dir + "\\LATEST.XRP", file);
-  char name[32];
-  const std::time_t t = std::time(nullptr);
-  std::tm tm{};
-  localtime_s(&tm, &t);
-  std::strftime(name, sizeof name, "%Y%m%d-%H%M%S.XRP", &tm);
-  const bool ok2 = WriteXrp(dir + "\\" + name, file);
-  Log("wrote %s (%u bytes): %s", name, uint32_t(file.size()), ok && ok2 ? "ok" : "FAILED");
+  Log("wrote LATEST.XRP (%u bytes): %s", uint32_t(file.size()), ok ? "ok" : "FAILED");
+  if (swosset::Get().auto_save.Get()) {  // a dated copy, so the next match does not replace it
+    char name[32];
+    const std::time_t t = std::time(nullptr);
+    std::tm tm{};
+    localtime_s(&tm, &t);
+    std::strftime(name, sizeof name, "%Y%m%d-%H%M%S.XRP", &tm);
+    const bool ok2 = WriteXrp(dir + "\\" + name, file);
+    Log("wrote %s: %s", name, ok2 ? "ok" : "FAILED");
+  }
   r = Recording{};
 }
 

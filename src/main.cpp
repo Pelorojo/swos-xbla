@@ -5,6 +5,7 @@
 
 #include "generated/default/swos_init.h"
 #include "swos_paths.h"
+#include "swos_settings.h"
 
 class SwosApp : public rex::app::TitleApp {
  public:
@@ -24,6 +25,7 @@ class SwosApp : public rex::app::TitleApp {
       const std::string text(reinterpret_cast<const char*>(u8.data()), u8.size());
       if (auto set = settings.SetText(rex::SettingLayer::kTitle, name, text); !set) return set;
     }
+    if (auto registered = settings.Register(swosset::Get()); !registered) return registered;
     return TitleApp::OnConfigure(settings);
   }
 };

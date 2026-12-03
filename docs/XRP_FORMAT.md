@@ -1,8 +1,9 @@
 # Replay format `.XRP` (native recordings of this port)
 
-Every match played in this port is written to `replays\LATEST.XRP` next to the executable, and
-to a dated copy `replays\YYYYMMDD-HHMMSS.XRP`, when the result screen comes up (the match
-is over or was quit). `replays\xrp.log` gets a line per match start, end and file written.
+Every match played in this port is written to `Documents\SWOSX\replays\LATEST.XRP` when the
+result screen comes up (the match is over or was quit), and with `[swos] auto_save = true` in
+`SWOSX.toml` (as SWOS United's `[replays] auto_save`) to a dated copy
+`replays\YYYYMMDD-HHMMSS.XRP` as well. `replays\xrp.log` gets a line per match start, end and file written.
 
 `.XRP` is a sibling of SWOS United's `.SRP` (`docs/REPLAY_FORMAT_V2.md` in that tree): the same
 container, and the same chunk payloads wherever the meaning is the same, so a viewer that plays

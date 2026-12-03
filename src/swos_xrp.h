@@ -20,6 +20,7 @@
 #define NOMINMAX
 #include <windows.h>
 
+#include "swos_paths.h"
 #include "swos_record.h"  // swosrec::g_pad: the pad state the game last read
 
 #include "miniz_port.h"
@@ -440,14 +441,10 @@ inline std::vector<uint8_t> BuildFile(const Recording& r) {
 }
 
 // replays\ next to the executable
-inline std::string ReplayDir() {
-  char path[MAX_PATH];
-  const DWORD n = GetModuleFileNameA(nullptr, path, MAX_PATH);
-  std::string dir(path, n);
-  const size_t slash = dir.find_last_of("\\/");
-  dir = (slash == std::string::npos ? std::string(".") : dir.substr(0, slash)) + "\\replays";
-  CreateDirectoryA(dir.c_str(), nullptr);
-  return dir;
+inline std::string ReplayDir() {  // Documents\SWOSX\replays (src/swos_paths.h)
+  std::error_code ec;
+  std::filesystem::create_directories(swospaths::ReplayDir(), ec);
+  return swospaths::ReplayDir().string();
 }
 
 inline bool WriteXrp(const std::string& path, const std::vector<uint8_t>& data) {

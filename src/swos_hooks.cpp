@@ -20,6 +20,7 @@
 #include "swos_record.h"
 #include "swos_xrp.h"
 #include "swos_xrp_play.h"
+#include "swos_saves.h"
 
 // --- result panel: close as soon as play resumes ----------------------------
 //
@@ -572,4 +573,25 @@ REX_HOOK_RAW(sub_82197A68) {
     swosxrpplay::Stop("SWOS_XRP_STOP");
     swosxrp::MatchEnd(base, playback);
   }
+}
+
+// --- the saves as single files (src/swos_saves.h) --------------------------------------------
+//
+// The game's save class opens its package and user.dat for every use (sub_8215D4F0, r4 = mode)
+// and closes both after (sub_8215CAB8); between the two the file is the game's.
+namespace {
+u32 g_saveMode = 0;
+}
+extern "C" void __imp__sub_8215D4F0(PPCContext& ctx, u8* base);
+REX_HOOK_RAW(sub_8215D4F0) {
+  g_saveMode = ctx.r4.u32;
+  swossaves::BeforeOpen();
+  __imp__sub_8215D4F0(ctx, base);
+}
+
+extern "C" void __imp__sub_8215CAB8(PPCContext& ctx, u8* base);
+REX_HOOK_RAW(sub_8215CAB8) {
+  __imp__sub_8215CAB8(ctx, base);
+  swossaves::AfterClose(g_saveMode);
+  g_saveMode = 0;
 }

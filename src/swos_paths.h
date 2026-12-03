@@ -4,8 +4,10 @@
 //   Documents\SWOSX\
 //     SWOSX.toml   the settings (ReXGlue's app.config_file)
 //     logs\        ReXGlue's log files (app.log_root)
-//     save\        the saves (app.user_root)
+//     save\        the saves, one file each (.HIL, .CAR, ..., OPTIONS.OPT; src/swos_saves.h)
 //     replays\     the .XRP recordings and xrp.log
+//     profile\     ReXGlue's per player data (app.user_root): the game's own save container
+//                  user.dat, which src/swos_saves.h keeps in step with save\, and achievements
 //
 // The game's own data stays with the executable. On the first start the files the port kept next
 // to the executable before (swos.toml, user\, replays\) are copied over; the old ones stay. When
@@ -18,6 +20,7 @@
 #include <filesystem>
 #include <string>
 #include <system_error>
+#include <vector>
 
 namespace swospaths {
 
@@ -53,7 +56,8 @@ inline const fs::path& UserDir() {
 inline bool InDocuments() { return UserDir() != ExeDir(); }
 
 inline fs::path ConfigFile() { return InDocuments() ? UserDir() / L"SWOSX.toml" : ExeDir() / L"swos.toml"; }
-inline fs::path SaveDir() { return InDocuments() ? UserDir() / L"save" : ExeDir() / L"user"; }
+inline fs::path SaveDir() { return UserDir() / L"save"; }
+inline fs::path ProfileDir() { return InDocuments() ? UserDir() / L"profile" : ExeDir() / L"user"; }
 inline fs::path ReplayDir() { return UserDir() / L"replays"; }
 inline fs::path LogDir() { return UserDir() / L"logs"; }
 
@@ -64,11 +68,20 @@ inline void CopyOldFiles() {
   const fs::path exe = ExeDir();
   if (!fs::exists(ConfigFile(), ec) && fs::exists(exe / L"swos.toml", ec))
     fs::copy_file(exe / L"swos.toml", ConfigFile(), ec);
-  if (!fs::exists(SaveDir(), ec) && fs::is_directory(exe / L"user", ec))
-    fs::copy(exe / L"user", SaveDir(), fs::copy_options::recursive, ec);
+  if (!fs::exists(ProfileDir(), ec)) {
+    // (a first version of this layout kept ReXGlue's folders in save\: they move)
+    std::vector<fs::path> dirs;
+    if (fs::is_directory(SaveDir(), ec))
+      for (const auto& e : fs::directory_iterator(SaveDir(), ec))
+        if (e.is_directory()) dirs.push_back(e.path());
+    const bool moved = !dirs.empty();
+    if (moved) fs::create_directories(ProfileDir(), ec);
+    for (const fs::path& d : dirs) fs::rename(d, ProfileDir() / d.filename(), ec);
+    if (!moved && fs::is_directory(exe / L"user", ec)) fs::copy(exe / L"user", ProfileDir(), fs::copy_options::recursive, ec);
+  }
   if (!fs::exists(ReplayDir(), ec) && fs::is_directory(exe / L"replays", ec))
     fs::copy(exe / L"replays", ReplayDir(), fs::copy_options::recursive, ec);
-  for (const fs::path& d : {SaveDir(), ReplayDir(), LogDir()}) fs::create_directories(d, ec);
+  for (const fs::path& d : {SaveDir(), ProfileDir(), ReplayDir(), LogDir()}) fs::create_directories(d, ec);
 }
 
 }  // namespace swospaths

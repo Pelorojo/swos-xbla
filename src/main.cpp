@@ -16,7 +16,7 @@ class SwosApp : public rex::app::TitleApp {
     swospaths::CopyOldFiles();
     const std::pair<const char*, std::filesystem::path> paths[] = {
         {"app.config_file", swospaths::ConfigFile()},
-        {"app.user_root", swospaths::SaveDir()},
+        {"app.user_root", swospaths::ProfileDir()},
         {"app.log_root", swospaths::LogDir()},
     };
     for (const auto& [name, path] : paths) {

@@ -1,0 +1,172 @@
+app	PathSettings	std::filesystem::path, config_file, "{app.root}/{app.name}.toml", "Config file", kStartupOnly
+app	PathSettings	std::filesystem::path, user_root, "{app.root}/user", "Saves and per player data", kStartupOnly
+app	PathSettings	std::filesystem::path, cache_root, "", "Shader and pipeline caches, no shader storage when empty", kStartupOnly
+apu	AudioSettings	std::string, driver, "sdl3", "Audio driver, none for silence in an app that does not require audio", kStartupOnly
+apu	AudioSettings	bool, mute, false, "Mute the audio output"
+apu	AudioSettings	bool, mute_unfocused, false, "Mute while the window does not have focus"
+apu	AudioSettings	f64, gain, 1.0, "Output gain, 1 is unity", Range{0.0, 4.0}
+apu	AudioSettings	f64, center, 1.0, "Center level on a surround device", Range{0.0, 2.0}
+apu	AudioSettings	f64, surround, 1.0, "Surround level on a surround device", Range{0.0, 2.0}
+apu	AudioSettings	f64, lfe, 1.0, "LFE level on a surround device", Range{0.0, 2.0}
+apu	AudioSettings	f64, peak_limit, 0.0, "Silence a stream that stays above this peak, 0 is off", Range{0.0, 8.0}
+apu	AudioSettings	u32, max_queued_frames, 8, "Frames a stream may queue", Range{4, 64}, kUntilLaunch
+app	App	std::string, name, "", "App name, set by the constructor", kStartupOnly, kNoSave
+app	App	std::filesystem::path, root, "", "Folder the app keeps its files in, the folder of the executable when empty", kStartupOnly
+app	App	std::filesystem::path, log_root, "{app.root}/logs", "Log folder", kStartupOnly
+app	App	std::string, single_instance, "", "Lock name only one running copy may hold, empty for none", kStartupOnly
+gpu	GraphicsSettings	std::string, driver, "any", "Graphics driver within the title's family. Values are d3d12, vulkan, null, none for no " "driver in an app that does not require one, or any for d3d12 on Windows and vulkan " "elsewhere", kStartupOnly
+gpu	GraphicsSettings	bool, vsync, true, "Wait for vertical blank when presenting"
+gpu	GraphicsSettings	f64, frame_limit, 0.0, "Most presents per second, 0 for no limit", Range{0.0, 1000.0}
+gpu	GraphicsSettings	i32, resolution_scale_x, 1, "Draw resolution scale X", Range{1, 8}, kRestart
+gpu	GraphicsSettings	i32, resolution_scale_y, 1, "Draw resolution scale Y", Range{1, 8}, kRestart
+gpu	GraphicsSettings	i32, anisotropic_override, 3, "Anisotropic filtering, -1 for the title's choice, 0 for off, 1 to 5 for 1x to 16x", Range{-1, 5}
+kernel	KernelSettings	bool, headless, false, "System dialogs answer at once without showing"
+kernel	KernelSettings	u32, user_language, 1, "XLanguage ID, 0 follows the host language", kUntilLaunch
+kernel	KernelSettings	u32, user_country, 103, "Console country code", kUntilLaunch
+kernel	KernelSettings	u32, license_mask, 0, "Content license mask", kUntilLaunch
+kernel	KernelSettings	std::string, command_line, "", "Arguments the title sees after default.xex", kUntilLaunch
+hid	InputSettings	std::string, drivers, "sdl3", "Input drivers in priority order, comma separated", kStartupOnly
+hid	InputSettings	bool, shared_pads, false, "Every pad feeds user 0", kStartupOnly
+hid	InputSettings	bool, vibration, true, "Allow vibration"
+hid	InputSettings	bool, guide_button, false, "Pass the guide button to the title"
+hid	InputSettings	f64, left_stick_deadzone, 0.0, "Left stick deadzone", Range{0.0, 1.0}
+hid	InputSettings	f64, right_stick_deadzone, 0.0, "Right stick deadzone", Range{0.0, 1.0}
+hid	InputSettings	bool, mnk_mode, false, "Keyboard and mouse act as a pad"
+hid	InputSettings	bool, mnk_mouse, false, "The mouse moves the right stick"
+hid	InputSettings	f64, mnk_sensitivity, 1.0, "Mouse to stick sensitivity", Range{0.01, 100.0}
+hid	InputSettings	bool, mnk_passthrough, false, "Keys reach the title as keystrokes"
+runtime	RuntimeSettings	u32, heap_size_mb, 256, "First shim heap segment in MiB", Range{4, 2048}, kUntilLaunch
+runtime	RuntimeSettings	u32, title_memory_mb, 480, "Title memory in MiB, 0 removes the cap", Range{0, 512}, kUntilLaunch
+runtime	RuntimeSettings	bool, writable_code_segments, false, "Load code and read only data writable", kUntilLaunch
+runtime	RuntimeSettings	bool, protect_zero, true, "The first 64 KiB fault on any access", kUntilLaunch
+runtime	RuntimeSettings	bool, protect_on_release, false, "Released memory faults on access", kUntilLaunch
+runtime	RuntimeSettings	bool, scribble_heap, false, "Fill new heap memory with a pattern", kUntilLaunch
+runtime	RuntimeSettings	bool, ignore_thread_priorities, true, "Ignore guest thread priorities"
+runtime	RuntimeSettings	bool, ignore_thread_affinities, true, "Ignore guest thread affinities"
+runtime	RuntimeSettings	bool, ffmpeg_verbose, false, "Log FFmpeg messages for XMA decoding"
+runtime	RuntimeSettings	u32, terminate_timeout_ms, 2000, "Time Unload waits for guest threads to exit", Range{0, 60000}
+title	TitlePaths	std::filesystem::path, game_root, "", "Game files, mounted as game:, read only unless game_writable is set", kUntilLaunch
+title	TitlePaths	bool, game_writable, false, "Mount game: read write instead of read only", kUntilLaunch
+title	TitlePaths	std::filesystem::path, update_root, "", "Title update files, empty for none", kUntilLaunch
+title	TitlePaths	std::filesystem::path, metadata_root, "{app.root}/metadata", "Achievement icons and other title metadata", kUntilLaunch
+title	TitlePaths	std::string, entry, "default.xex", "Executable under game: that TitleRuntime::Load runs, empty loads none", kUntilLaunch
+title	TitlePaths	std::string, imports, "", "Files under game: the executable may import from, separated by |", kUntilLaunch
+log	Logger	std::string, level, "info", "Lowest level written by a category without its own level", Allowed("trace", "dev", "debug", "info", "warn", "error", "critical", "off")
+log	Logger	std::string, flush_level, "warn", "Lowest level that flushes every sink at once", Allowed("trace", "dev", "debug", "info", "warn", "error", "critical", "off"), kStartupOnly
+log	Logger	i32, flush_interval, 1, "Seconds between flushes", Range{0, 60}, kStartupOnly
+log	Logger	bool, console, true, "Write to the console", kStartupOnly
+log	Logger	bool, debugger, true, "Write to an attached debugger", kStartupOnly
+log	Logger	bool, file, true, "Write a log file under app.log_root", kStartupOnly
+log	Logger	std::string, file_name, "", "File name, the app name when empty", kStartupOnly
+log	Logger	i64, folder_budget, 0, "Bytes of old log files kept, 0 keeps all", Range{0, 9007199254740992.0}, kStartupOnly
+log	Logger	std::string, pattern, "%^%Y-%m-%d %H:%M:%S.%e %Q %-10n %j %v%$", "Layout of each line, an spdlog pattern with %Q for the level letter and %j for the " "thread", kStartupOnly
+log	Logger	bool, color, false, "Color the console", kStartupOnly
+ui	UISettings	std::string, driver, "sdl3", "UI driver, none for headless in an app that does not require a UI", kStartupOnly
+ui	UISettings	std::string, title, "", "Window title, the app name when empty"
+ui	UISettings	i32, window_width, 0, "Window width, 0 for the video mode width", Range{0, 16384}
+ui	UISettings	i32, window_height, 0, "Window height, 0 for the video mode height", Range{0, 16384}
+ui	UISettings	bool, fullscreen, true, "Fullscreen"
+ui	UISettings	bool, fullscreen_exclusive, false, "Exclusive fullscreen"
+ui	UISettings	i32, monitor, 0, "Display to open on", Range{0, 16}
+ui	UISettings	i32, min_width, 0, "Smallest window width", Range{0, 16384}
+ui	UISettings	i32, min_height, 0, "Smallest window height", Range{0, 16384}
+ui	UISettings	std::string, aspect_ratio, "stretch", "Window shape", Allowed("stretch", "4:3", "5:4", "3:2", "16:10", "16:9", "21:9", "32:9")
+ui	UISettings	std::string, resolution, "", "Video mode preset or WxH, empty to use the ui.video_mode_* settings"
+ui	UISettings	i32, video_mode_width, 1280, "Video mode width the title sees", Range{640, 4095}, kRestart
+ui	UISettings	i32, video_mode_height, 720, "Video mode height the title sees", Range{480, 4095}, kRestart
+ui	UISettings	f64, video_mode_refresh_rate, 60.0, "Refresh rate the title sees", Range{24.0, 240.0}, kRestart
+ui	UISettings	f64, cursor_timeout, 0.0, "Seconds before an idle cursor hides, 0 never hides", Range{0.0, 3600.0}
+clock/perf	ClockSettings	bool, no_scaling, false, "Follows host time and ignores the guest time scalar when true"
+clock/perf	PerfSettings	bool, profiler, false, "Start the Tracy profiler at startup when the build has it", kStartupOnly
+clock/perf	PerfSettings	i32, alloc_stack_depth, 0, "Call stack frames Tracy records for each memory allocation, 0 for none", Range{0, 32}
+gpu.xenos	XenosSettings	bool, present_letterbox, true, "Keep the title's aspect ratio when presenting"
+gpu.xenos	XenosSettings	i32, present_safe_area_x, 90, "Horizontal title safe area percent", Range{50, 100}
+gpu.xenos	XenosSettings	i32, present_safe_area_y, 90, "Vertical title safe area percent", Range{50, 100}
+gpu.xenos	XenosSettings	bool, present_dither, false, "Dither when presenting to an 8 bit swap chain"
+gpu.xenos	XenosSettings	bool, present_allow_overscan_cutoff, false, "Allow cutting off overscan"
+gpu.xenos	XenosSettings	std::string, readback_resolve, "none", "Controls CPU readback of render to texture resolve results", Allowed("none", "fast", "some", "full")
+gpu.xenos	XenosSettings	bool, readback_memexport, true, "Enable CPU readback of shader memexport writes. Keeps guest memory coherent and " "adds GPU and CPU sync cost"
+gpu.xenos	XenosSettings	i32, query_occlusion_fake_sample_count, 1000, "Fake sample count for occlusion queries", Range{1, 100000}
+gpu.xenos	XenosSettings	bool, allow_invalid_fetch_constants, false, "Allow invalid fetch constants"
+gpu.xenos	XenosSettings	std::string, dump_shaders, "", "Path to dump shaders to"
+gpu.xenos	XenosSettings	std::string, swap_post_effect, "none", "Swap post effect", Allowed("none", "fxaa", "fxaa_extreme"), kRestart
+gpu.xenos	XenosSettings	bool, store_shaders, true, "Keep compiled shaders on disk and load them on later runs to avoid stutter"
+gpu.xenos	XenosSettings	bool, mrt_edram_used_range_clamp_to_min, true, "Clamp MRT EDRAM used range to minimum"
+gpu.xenos	XenosSettings	bool, execute_unclipped_draw_vs_on_cpu_for_psi_render_backend, true, "Execute the unclipped draw vertex shader on the CPU for the pixel shader interlock " "render backend"
+gpu.xenos	XenosSettings	i32, texture_cache_memory_limit_render_to_texture, 24, "Texture cache memory limit for render to texture (MB)", Range{1, 256}, kRestart
+gpu.xenos	XenosSettings	i32, texture_cache_memory_limit_soft, 384, "Soft texture cache memory limit (MB)", Range{64, 4096}, kRestart
+gpu.xenos	XenosSettings	i32, texture_cache_memory_limit_hard, 768, "Hard texture cache memory limit (MB)", Range{128, 8192}, kRestart
+gpu.xenos	XenosSettings	i32, texture_cache_memory_limit_soft_lifetime, 30, "Soft texture cache memory limit lifetime (seconds)", Range{1, 3600}
+gpu.xenos	XenosSettings	bool, pre_mask_resolve_l2_block, true, "Mask scaled resolve L2 blocks to the write range before iterating"
+gpu.xenos	XenosSettings	bool, force_convert_line_loops_to_strips, false, "Force convert line loops to strips"
+gpu.xenos	XenosSettings	bool, force_convert_quad_lists_to_triangle_lists, false, "Force convert quad lists to triangle lists"
+gpu.xenos	XenosSettings	bool, force_convert_triangle_fans_to_lists, false, "Force convert triangle fans to lists"
+gpu.xenos	XenosSettings	i32, primitive_processor_cache_min_indices, 0, "Minimum indices for primitive processor cache", Range{0, 1000000}
+gpu.xenos	XenosSettings	bool, half_pixel_offset, true, "Enable half pixel offset"
+gpu.xenos	XenosSettings	bool, resolve_resolution_scale_fill_half_pixel_offset, true, "Fill half pixel offset during resolution scale resolve"
+gpu.xenos	XenosSettings	bool, execute_unclipped_draw_vs_on_cpu, false, "Execute the unclipped draw vertex shader on the CPU"
+gpu.xenos	XenosSettings	bool, execute_unclipped_draw_vs_on_cpu_with_scissor, false, "Execute the unclipped draw vertex shader on the CPU with scissor"
+gpu.xenos	XenosSettings	bool, clear_memory_page_state, true, "Refresh the page valid state from GPU written memory at frame end. Turning it off " "lowers CPU cost but may break memory coherency"
+gpu.xenos	XenosSettings	bool, occlusion_query_enable, true, "Enable host occlusion query handling"
+gpu.xenos	XenosSettings	bool, readback_resolve_half_pixel_offset, false, "When draw resolution scaling is active, sample from the center of each scaled block " "during resolve readback downscale"
+gpu.xenos	XenosSettings	bool, readback_memexport_fast, true, "Use fast double buffered memexport readback when possible, with automatic fallback " "to full synchronous readback"
+gpu.xenos	XenosSettings	bool, async_shader_compilation, true, "Compile shaders and create pipelines asynchronously in background threads. This reduces " "stutter but may cause brief visual artifacts while pipelines are being prepared"
+gpu.xenos	XenosSettings	bool, native_2x_msaa, true, "Enable native 2x MSAA"
+gpu.xenos	XenosSettings	bool, depth_float24_round, false, "Round float24 depth values"
+gpu.xenos	XenosSettings	bool, depth_float24_convert_in_pixel_shader, false, "Convert float24 depth in pixel shader"
+gpu.xenos	XenosSettings	bool, depth_transfer_not_equal_test, true, "Use the not equal test for depth transfer"
+gpu.xenos	XenosSettings	bool, gamma_render_target_as_unorm16, true, "Use R16G16B16A16_UNORM for gamma render targets (more accurate than sRGB)"
+gpu.xenos	XenosSettings	bool, snorm16_render_target_full_range, true, "Use full range for SNORM16 render targets"
+gpu.xenos	XenosSettings	bool, direct_host_resolve, true, "Resolve from host render targets to shared memory when possible"
+gpu.xenos	XenosSettings	bool, texture_3d_to_2d, true, "Sample 3D textures as 2D textures"
+gpu.d3d12	D3D12Settings	i32, adapter, -1, "Adapter index, -1 picks the first hardware adapter, -2 picks WARP", Range{-2, 15}, kStartupOnly
+gpu.d3d12	D3D12Settings	bool, debug_markers, false, "Insert debug markers into GPU command streams for tools like PIX and RenderDoc. " "Turns on when RenderDoc is detected"
+gpu.d3d12	D3D12Settings	bool, bindless, true, "Use bindless resources where available", kRestart
+gpu.d3d12	D3D12Settings	bool, readback_memexport, false, "Read data written by memory export in shaders on the CPU"
+gpu.d3d12	D3D12Settings	bool, readback_resolve, false, "Read render to texture results on the CPU"
+gpu.d3d12	D3D12Settings	bool, submit_on_primary_buffer_end, true, "Submit command list when PM4 primary buffer ends"
+gpu.d3d12	D3D12Settings	bool, dxbc_disasm, false, "Dump DXBC disassembly"
+gpu.d3d12	D3D12Settings	bool, dxbc_disasm_dxilconv, false, "Dump DXIL conversion disassembly"
+gpu.d3d12	D3D12Settings	i32, pipeline_creation_threads, -1, "Number of pipeline creation threads, -1 for auto", Range{-1, 32}, kRestart
+gpu.d3d12	D3D12Settings	bool, tessellation_wireframe, false, "Render tessellation as wireframe"
+gpu.d3d12	D3D12Settings	bool, native_stencil_value_output, true, "Enable native stencil value output"
+gpu.d3d12	D3D12Settings	bool, use_fuzzy_alpha_epsilon, false, "Use approximate compare for alpha test values to prevent flickering on NVIDIA " "graphics cards"
+gpu.d3d12	D3D12Settings	bool, dxbc_switch, true, "Use switch statements in DXBC"
+gpu.d3d12	D3D12Settings	bool, dxbc_source_map, false, "Generate source maps for DXBC"
+gpu.d3d12	D3D12Settings	bool, draw_resolution_scaled_texture_offsets, true, "Scale texture offsets with draw resolution"
+gpu.d3d12	D3D12Settings	bool, native_stencil_value_output_intel, false, "Native stencil value output for Intel"
+gpu.d3d12	D3D12Settings	std::string, render_target_path, "", "Render target implementation path", kStartupOnly
+gpu.d3d12	D3D12Settings	bool, tiled_shared_memory, true, "Use tiled shared memory", kRestart
+gpu.d3d12	D3D12Settings	bool, allow_tearing, true, "Allow variable refresh rate and tearing"
+gpu.d3d12	D3D12Settings	bool, debug, false, "Enable Direct3D 12 and DXGI debug layer", kStartupOnly
+gpu.d3d12	D3D12Settings	bool, break_on_error, false, "Break on Direct3D 12 validation errors"
+gpu.d3d12	D3D12Settings	bool, break_on_warning, false, "Break on Direct3D 12 validation warnings"
+gpu.d3d12	D3D12Settings	i32, queue_priority, 1, "Graphics command queue priority, 0 for normal, 1 for high, 2 for realtime", Range{0, 2}
+gpu.vulkan	VulkanSettings	i32, device, -1, "Physical device index, -1 selects automatically", Range{-1, 15}, kStartupOnly
+gpu.vulkan	VulkanSettings	bool, readback_resolve, false, "Read render to texture results on the CPU"
+gpu.vulkan	VulkanSettings	bool, readback_memexport, false, "Read data written by memory export in shaders on the CPU"
+gpu.vulkan	VulkanSettings	bool, async_skip_incomplete_frames, true, "When async shader compilation is enabled, skip presenting frames that used " "placeholder pipelines to avoid visible flashing"
+gpu.vulkan	VulkanSettings	bool, submit_on_primary_buffer_end, true, "Submit command buffer when PM4 primary buffer ends"
+gpu.vulkan	VulkanSettings	bool, dynamic_rendering, true, "Use VK_KHR_dynamic_rendering when the device supports it, render passes otherwise"
+gpu.vulkan	VulkanSettings	i32, pipeline_creation_threads, -1, "Number of pipeline creation threads for async pipeline creation, -1 for auto", Range{-1, 32}, kRestart
+gpu.vulkan	VulkanSettings	bool, tessellation_wireframe, false, "Render tessellation as wireframe"
+gpu.vulkan	VulkanSettings	bool, force_expand_point_sprites_in_vs, false, "Force point sprite expansion in the vertex shader, even when geometry shaders are " "available", kStartupOnly
+gpu.vulkan	VulkanSettings	bool, force_expand_rectangle_lists_in_vs, false, "Force rectangle list expansion in the vertex shader, even when geometry shaders " "are available", kStartupOnly
+gpu.vulkan	VulkanSettings	bool, force_convert_quad_lists_to_triangle_lists, false, "Force quad list conversion to triangle lists in primitive processing, even when " "geometry shaders are available", kStartupOnly
+gpu.vulkan	VulkanSettings	std::string, render_target_path, "", "Render target implementation path", kStartupOnly
+gpu.vulkan	VulkanSettings	bool, sparse_shared_memory, true, "Use sparse shared memory", kRestart
+gpu.vulkan	VulkanSettings	bool, cube_map_edge_filtering_off, false, "Sample cube maps without edge filtering across faces"
+gpu.vulkan	VulkanSettings	bool, require_geometry_shader, !REX_PLATFORM_MAC, "Require geometryShader support, disable to allow the fallback primitive emulation " "paths", kStartupOnly
+gpu.vulkan	VulkanSettings	bool, require_fill_mode_non_solid, !REX_PLATFORM_MAC, "Require fillModeNonSolid support, disable to allow the fallback to solid fill for " "line and point polygon modes", kStartupOnly
+gpu.vulkan	VulkanSettings	bool, log_debug_messages, true, "Log Vulkan debug messages"
+gpu.vulkan	VulkanSettings	bool, render_pass_clear, true, "Clear render pass during presentation"
+gpu.vulkan	VulkanSettings	bool, allow_present_mode_immediate, true, "Allow immediate present mode (no vsync)"
+gpu.vulkan	VulkanSettings	bool, allow_present_mode_mailbox, true, "Allow mailbox present mode (triple buffering)"
+gpu.vulkan	VulkanSettings	bool, allow_present_mode_fifo_relaxed, true, "Allow FIFO relaxed present mode"
+gpu.vulkan	VulkanSettings	bool, validation, false, "Enable Vulkan validation layers", kStartupOnly
+gpu.vulkan	VulkanSettings	bool, prefer_geometry_shader, true, "Prefer physical devices supporting geometryShader when selecting automatically", kStartupOnly
+gpu.vulkan	VulkanSettings	bool, prefer_fragment_stores_and_atomics, true, "Prefer physical devices supporting fragmentStoresAndAtomics when selecting " "automatically", kStartupOnly
+gpu.vulkan	VulkanSettings	bool, prefer_vertex_pipeline_stores_and_atomics, true, "Prefer physical devices supporting vertexPipelineStoresAndAtomics when selecting " "automatically", kStartupOnly
+gpu.vulkan	VulkanSettings	bool, prefer_fill_mode_non_solid, true, "Prefer physical devices supporting fillModeNonSolid when selecting automatically", kStartupOnly
+hid.sdl	SDL3InputDriver	std::filesystem::path, mappings_file, "{app.root}/gamecontrollerdb.txt", "SDL gamepad mappings file", kStartupOnly
+ui.sdl	SDL3UIDriver	std::string, video_driver, "", "SDL video driver, empty for SDL's default; dummy runs with no display", kStartupOnly

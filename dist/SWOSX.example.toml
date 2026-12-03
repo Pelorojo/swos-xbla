@@ -1,0 +1,396 @@
+# SWOSX.toml - every setting of the SWOS XBLA port, in Documents\SWOSX.
+#
+# A line starting with # is off: the setting keeps its default, the value shown. To change one,
+# remove the # in front of it and set the value. Strings and paths in '...', true/false, numbers.
+# Any setting can also be given for one start only on the command line:
+#   swos.exe --ui.fullscreen=false --ui.window_width=1280 --ui.window_height=720
+# In the game: F4 = settings window, F3 = debug, F7 = achievements, ` (key left of 1) = console.
+# NOTE: saving in the F4 window rewrites this file with only the changed values, without these
+# comments.
+
+
+[title]  # the game's files
+# Folder with the game's files (default.xex, SWOS.xzp, data\). Empty: Documents\SWOSX\assets,
+# imported from your copy of the game on the first start. (needs a restart)
+# game_root = ''
+# Mount the game's folder writable. The game never needs it. (needs a restart)
+# game_writable = false
+# Title update files. SWOS has none. (needs a restart)
+# update_root = ''
+# Achievement icons and other title metadata (needs a restart)
+# metadata_root = '{app.root}/metadata'
+# Executable under game: that TitleRuntime::Load runs, empty loads none (needs a restart)
+# entry = 'default.xex'
+# Files under game: the executable may import from, separated by | (needs a restart)
+# imports = ''
+
+[kernel]  # the console
+# System dialogs (keyboard, message boxes) answer at once without showing.
+# headless = false
+# Game language as XLanguage ID: 0 = follow Windows, 1 English, 2 Japanese, 3 German,
+# 4 French, 5 Spanish, 6 Italian. (needs a restart)
+# user_language = 1
+# Console country code (103 = United States). (needs a restart)
+# user_country = 103
+# 1 = full game. 0 (ReXGlue's default) runs the trial, which locks CLASSIC graphics. (needs a restart)
+license_mask = 1
+# Arguments the game sees after default.xex. (needs a restart)
+# command_line = ''
+
+[ui]  # window and display
+# UI driver, none for headless in an app that does not require a UI (needs a restart)
+# driver = 'sdl3'
+# Window title, the app name when empty
+# title = ''
+# Window width in pixels, 0 = the video mode width (ui.video_mode_width). (range 0..16384)
+# window_width = 0
+# Window height in pixels, 0 = the video mode height. (range 0..16384)
+# window_height = 0
+# true: borderless fullscreen on the whole monitor. false: a window of window_width x window_height.
+# fullscreen = true
+# With fullscreen: exclusive fullscreen (switches the monitor's mode) instead of borderless.
+# fullscreen_exclusive = false
+# Monitor to open on, 0 = the first. (range 0..16)
+# monitor = 0
+# Smallest window width (range 0..16384)
+# min_width = 0
+# Smallest window height (range 0..16384)
+# min_height = 0
+# Window shape: stretch, 4:3, 5:4, 3:2, 16:10, 16:9, 21:9, 32:9.
+# aspect_ratio = 'stretch'
+# Video mode the game sees as a preset or WxH (e.g. '1920x1080'); empty: ui.video_mode_*.
+# resolution = ''
+# Video mode width the title sees (range 640..4095; needs a restart)
+# video_mode_width = 1280
+# Video mode height the title sees (range 480..4095; needs a restart)
+# video_mode_height = 720
+# Refresh rate the title sees (range 24.0..240.0; needs a restart)
+# video_mode_refresh_rate = 60.0
+# Seconds before an idle mouse cursor hides, 0 = never. (range 0.0..3600.0)
+# cursor_timeout = 0.0
+
+[gpu]  # graphics
+# Graphics API: any (= d3d12 on Windows), d3d12, vulkan. (needs a restart)
+# driver = 'any'
+# Wait for the monitor's refresh. false can tear.
+# vsync = true
+# Most frames shown per second, 0 = no limit (the game itself runs at 60). (range 0.0..1000.0)
+# frame_limit = 0.0
+# Internal resolution scale 1..8 (2 = 2560x1440). Needs a fast GPU; keep x and y equal. (range 1..8; needs a restart)
+# resolution_scale_x = 1
+# See resolution_scale_x. (range 1..8; needs a restart)
+# resolution_scale_y = 1
+# Texture filtering: -1 the game's choice, 0 off, 1..5 = 1x..16x. (range -1..5)
+# anisotropic_override = 3
+
+[gpu.xenos]  # picture; then graphics emulation internals
+# Keep the game's aspect ratio (black bars) instead of stretching to the window.
+# present_letterbox = true
+# Edge smoothing of the final picture: none, fxaa, fxaa_extreme. (needs a restart)
+swap_post_effect = 'fxaa'
+# -- the rest of [gpu.xenos]: graphics emulation internals, the defaults are right for SWOS --
+# Horizontal title safe area percent (range 50..100)
+# present_safe_area_x = 90
+# Vertical title safe area percent (range 50..100)
+# present_safe_area_y = 90
+# Dither when presenting to an 8 bit swap chain
+# present_dither = false
+# Allow cutting off overscan
+# present_allow_overscan_cutoff = false
+# Controls CPU readback of render to texture resolve results (one of none, fast, some, full)
+# readback_resolve = 'none'
+# Enable CPU readback of shader memexport writes. Keeps guest memory coherent and adds GPU and CPU sync cost
+# readback_memexport = true
+# Fake sample count for occlusion queries (range 1..100000)
+# query_occlusion_fake_sample_count = 1000
+# Allow invalid fetch constants
+# allow_invalid_fetch_constants = false
+# Path to dump shaders to
+# dump_shaders = ''
+# Keep compiled shaders on disk and load them on later runs to avoid stutter
+# store_shaders = true
+# Clamp MRT EDRAM used range to minimum
+# mrt_edram_used_range_clamp_to_min = true
+# Execute the unclipped draw vertex shader on the CPU for the pixel shader interlock render backend
+# execute_unclipped_draw_vs_on_cpu_for_psi_render_backend = true
+# Texture cache memory limit for render to texture (MB) (range 1..256; needs a restart)
+# texture_cache_memory_limit_render_to_texture = 24
+# Soft texture cache memory limit (MB) (range 64..4096; needs a restart)
+# texture_cache_memory_limit_soft = 384
+# Hard texture cache memory limit (MB) (range 128..8192; needs a restart)
+# texture_cache_memory_limit_hard = 768
+# Soft texture cache memory limit lifetime (seconds) (range 1..3600)
+# texture_cache_memory_limit_soft_lifetime = 30
+# Mask scaled resolve L2 blocks to the write range before iterating
+# pre_mask_resolve_l2_block = true
+# Force convert line loops to strips
+# force_convert_line_loops_to_strips = false
+# Force convert quad lists to triangle lists
+# force_convert_quad_lists_to_triangle_lists = false
+# Force convert triangle fans to lists
+# force_convert_triangle_fans_to_lists = false
+# Minimum indices for primitive processor cache (range 0..1000000)
+# primitive_processor_cache_min_indices = 0
+# Enable half pixel offset
+# half_pixel_offset = true
+# Fill half pixel offset during resolution scale resolve
+# resolve_resolution_scale_fill_half_pixel_offset = true
+# Execute the unclipped draw vertex shader on the CPU
+# execute_unclipped_draw_vs_on_cpu = false
+# Execute the unclipped draw vertex shader on the CPU with scissor
+# execute_unclipped_draw_vs_on_cpu_with_scissor = false
+# Refresh the page valid state from GPU written memory at frame end. Turning it off lowers CPU cost but may break memory coherency
+# clear_memory_page_state = true
+# Enable host occlusion query handling
+# occlusion_query_enable = true
+# When draw resolution scaling is active, sample from the center of each scaled block during resolve readback downscale
+# readback_resolve_half_pixel_offset = false
+# Use fast double buffered memexport readback when possible, with automatic fallback to full synchronous readback
+# readback_memexport_fast = true
+# Compile shaders and create pipelines asynchronously in background threads. This reduces stutter but may cause brief visual artifacts while pipelines are being prepared
+# async_shader_compilation = true
+# Enable native 2x MSAA
+# native_2x_msaa = true
+# Round float24 depth values
+# depth_float24_round = false
+# Convert float24 depth in pixel shader
+# depth_float24_convert_in_pixel_shader = false
+# Use the not equal test for depth transfer
+# depth_transfer_not_equal_test = true
+# Use R16G16B16A16_UNORM for gamma render targets (more accurate than sRGB)
+# gamma_render_target_as_unorm16 = true
+# Use full range for SNORM16 render targets
+# snorm16_render_target_full_range = true
+# Resolve from host render targets to shared memory when possible
+# direct_host_resolve = true
+# Sample 3D textures as 2D textures
+# texture_3d_to_2d = true
+
+[apu]  # sound
+# Audio driver, none for silence in an app that does not require audio (needs a restart)
+# driver = 'sdl3'
+# No sound.
+# mute = false
+# No sound while the window is in the background.
+# mute_unfocused = false
+# Volume, 1 = normal, 0..4. (range 0.0..4.0)
+# gain = 1.0
+# Center level on a surround device (range 0.0..2.0)
+# center = 1.0
+# Surround level on a surround device (range 0.0..2.0)
+# surround = 1.0
+# LFE level on a surround device (range 0.0..2.0)
+# lfe = 1.0
+# Silence a stream that stays above this peak, 0 is off (range 0.0..8.0)
+# peak_limit = 0.0
+# Frames a stream may queue (range 4..64; needs a restart)
+# max_queued_frames = 8
+
+[hid]  # controllers, keyboard, mouse
+# Input drivers in priority order, comma separated (needs a restart)
+# drivers = 'sdl3'
+# true: every pad controls player 1. false: pad 1 = player 1, pad 2 = player 2 (two-player matches). (needs a restart)
+shared_pads = true
+# Allow vibration
+# vibration = true
+# Pass the guide button to the title
+# guide_button = false
+# Left stick deadzone (range 0.0..1.0)
+# left_stick_deadzone = 0.0
+# Right stick deadzone (range 0.0..1.0)
+# right_stick_deadzone = 0.0
+# Keyboard and mouse act as a pad.
+# mnk_mode = false
+# The mouse moves the right stick
+# mnk_mouse = false
+# Mouse to stick sensitivity (range 0.01..100.0)
+# mnk_sensitivity = 1.0
+# Keys reach the title as keystrokes
+# mnk_passthrough = false
+
+[hid.sdl]  # controller mappings
+# SDL gamepad mappings file (needs a restart)
+# mappings_file = '{app.root}/gamecontrollerdb.txt'
+
+[swos]  # the port's own
+# true: every match is also kept as replays\YYYYMMDD-HHMMSS.XRP; LATEST.XRP is always written.
+auto_save = false
+
+[app]  # folders
+# Set by the port (Documents\SWOSX\SWOSX.toml); a value here has no effect. (needs a restart)
+# config_file = '{app.root}/{app.name}.toml'
+# Set by the port to Documents\SWOSX\profile (the game's save container). Leave it. (needs a restart)
+# user_root = '{app.root}/user'
+# Shader cache folder; empty = no shader cache on disk. (needs a restart)
+# cache_root = ''
+# Folder of the program's own files (gamecontrollerdb.txt, metadata), empty = the exe's folder. (needs a restart)
+# root = ''
+# Set by the port to Documents\SWOSX\logs. Leave it. (needs a restart)
+# log_root = '{app.root}/logs'
+# Lock name only one running copy may hold, empty for none (needs a restart)
+# single_instance = ''
+
+[log]  # log files (Documents\SWOSX\logs)
+# Lowest level written by a category without its own level (one of trace, dev, debug, info, warn, error, critical, off)
+# level = 'info'
+# Lowest level that flushes every sink at once (one of trace, dev, debug, info, warn, error, critical, off; needs a restart)
+# flush_level = 'warn'
+# Seconds between flushes (range 0..60; needs a restart)
+# flush_interval = 1
+# Write to the console (needs a restart)
+# console = true
+# Write to an attached debugger (needs a restart)
+# debugger = true
+# Write a log file under app.log_root (needs a restart)
+# file = true
+# File name, the app name when empty (needs a restart)
+# file_name = ''
+# Bytes of old log files kept, 0 keeps all (range 0..9007199254740992.0; needs a restart)
+# folder_budget = 0
+# Layout of each line, an spdlog pattern with %Q for the level letter and %j for the thread (needs a restart)
+# pattern = '%^%Y-%m-%d %H:%M:%S.%e %Q %-10n %j %v%$'
+# Color the console (needs a restart)
+# color = false
+
+# ---------------------------------------------------------------------------------------------
+# Below: emulation internals and developer switches. The defaults are right for SWOS; change
+# them only to track down a problem.
+# ---------------------------------------------------------------------------------------------
+
+[ui.sdl]
+# SDL video driver, empty for SDL's default; dummy runs with no display (needs a restart)
+# video_driver = ''
+
+[clock]
+# Follows host time and ignores the guest time scalar when true
+# no_scaling = false
+
+[perf]  # profiling
+# Start the Tracy profiler at startup when the build has it (needs a restart)
+# profiler = false
+# Call stack frames Tracy records for each memory allocation, 0 for none (range 0..32)
+# alloc_stack_depth = 0
+
+[runtime]  # emulated console memory and threads
+# First shim heap segment in MiB (range 4..2048; needs a restart)
+# heap_size_mb = 256
+# Title memory in MiB, 0 removes the cap (range 0..512; needs a restart)
+# title_memory_mb = 480
+# Load code and read only data writable (needs a restart)
+# writable_code_segments = false
+# The first 64 KiB fault on any access (needs a restart)
+# protect_zero = true
+# Released memory faults on access (needs a restart)
+# protect_on_release = false
+# Fill new heap memory with a pattern (needs a restart)
+# scribble_heap = false
+# Ignore guest thread priorities
+# ignore_thread_priorities = true
+# Ignore guest thread affinities
+# ignore_thread_affinities = true
+# Log FFmpeg messages for XMA decoding
+# ffmpeg_verbose = false
+# Time Unload waits for guest threads to exit (range 0..60000)
+# terminate_timeout_ms = 2000
+
+[gpu.d3d12]  # Direct3D 12 (gpu.driver = d3d12)
+# Adapter index, -1 picks the first hardware adapter, -2 picks WARP (range -2..15; needs a restart)
+# adapter = -1
+# Insert debug markers into GPU command streams for tools like PIX and RenderDoc. Turns on when RenderDoc is detected
+# debug_markers = false
+# Use bindless resources where available (needs a restart)
+# bindless = true
+# Read data written by memory export in shaders on the CPU
+# readback_memexport = false
+# Read render to texture results on the CPU
+# readback_resolve = false
+# Submit command list when PM4 primary buffer ends
+# submit_on_primary_buffer_end = true
+# Dump DXBC disassembly
+# dxbc_disasm = false
+# Dump DXIL conversion disassembly
+# dxbc_disasm_dxilconv = false
+# Number of pipeline creation threads, -1 for auto (range -1..32; needs a restart)
+# pipeline_creation_threads = -1
+# Render tessellation as wireframe
+# tessellation_wireframe = false
+# Enable native stencil value output
+# native_stencil_value_output = true
+# Use approximate compare for alpha test values to prevent flickering on NVIDIA graphics cards
+# use_fuzzy_alpha_epsilon = false
+# Use switch statements in DXBC
+# dxbc_switch = true
+# Generate source maps for DXBC
+# dxbc_source_map = false
+# Scale texture offsets with draw resolution
+# draw_resolution_scaled_texture_offsets = true
+# Native stencil value output for Intel
+# native_stencil_value_output_intel = false
+# Render target implementation path (needs a restart)
+# render_target_path = ''
+# Use tiled shared memory (needs a restart)
+# tiled_shared_memory = true
+# Allow variable refresh rate and tearing
+# allow_tearing = true
+# Enable Direct3D 12 and DXGI debug layer (needs a restart)
+# debug = false
+# Break on Direct3D 12 validation errors
+# break_on_error = false
+# Break on Direct3D 12 validation warnings
+# break_on_warning = false
+# Graphics command queue priority, 0 for normal, 1 for high, 2 for realtime (range 0..2)
+# queue_priority = 1
+
+[gpu.vulkan]  # Vulkan (gpu.driver = vulkan)
+# Physical device index, -1 selects automatically (range -1..15; needs a restart)
+# device = -1
+# Read render to texture results on the CPU
+# readback_resolve = false
+# Read data written by memory export in shaders on the CPU
+# readback_memexport = false
+# When async shader compilation is enabled, skip presenting frames that used placeholder pipelines to avoid visible flashing
+# async_skip_incomplete_frames = true
+# Submit command buffer when PM4 primary buffer ends
+# submit_on_primary_buffer_end = true
+# Use VK_KHR_dynamic_rendering when the device supports it, render passes otherwise
+# dynamic_rendering = true
+# Number of pipeline creation threads for async pipeline creation, -1 for auto (range -1..32; needs a restart)
+# pipeline_creation_threads = -1
+# Render tessellation as wireframe
+# tessellation_wireframe = false
+# Force point sprite expansion in the vertex shader, even when geometry shaders are available (needs a restart)
+# force_expand_point_sprites_in_vs = false
+# Force rectangle list expansion in the vertex shader, even when geometry shaders are available (needs a restart)
+# force_expand_rectangle_lists_in_vs = false
+# Force quad list conversion to triangle lists in primitive processing, even when geometry shaders are available (needs a restart)
+# force_convert_quad_lists_to_triangle_lists = false
+# Render target implementation path (needs a restart)
+# render_target_path = ''
+# Use sparse shared memory (needs a restart)
+# sparse_shared_memory = true
+# Sample cube maps without edge filtering across faces
+# cube_map_edge_filtering_off = false
+# Require geometryShader support, disable to allow the fallback primitive emulation paths (needs a restart)
+# require_geometry_shader = true
+# Require fillModeNonSolid support, disable to allow the fallback to solid fill for line and point polygon modes (needs a restart)
+# require_fill_mode_non_solid = true
+# Log Vulkan debug messages
+# log_debug_messages = true
+# Clear render pass during presentation
+# render_pass_clear = true
+# Allow immediate present mode (no vsync)
+# allow_present_mode_immediate = true
+# Allow mailbox present mode (triple buffering)
+# allow_present_mode_mailbox = true
+# Allow FIFO relaxed present mode
+# allow_present_mode_fifo_relaxed = true
+# Enable Vulkan validation layers (needs a restart)
+# validation = false
+# Prefer physical devices supporting geometryShader when selecting automatically (needs a restart)
+# prefer_geometry_shader = true
+# Prefer physical devices supporting fragmentStoresAndAtomics when selecting automatically (needs a restart)
+# prefer_fragment_stores_and_atomics = true
+# Prefer physical devices supporting vertexPipelineStoresAndAtomics when selecting automatically (needs a restart)
+# prefer_vertex_pipeline_stores_and_atomics = true
+# Prefer physical devices supporting fillModeNonSolid when selecting automatically (needs a restart)
+# prefer_fill_mode_non_solid = true

@@ -437,7 +437,9 @@ REX_HOOK_RAW(sub_82214160) {
   static std::deque<Event> queue;
   // Enter is A here too: these keystrokes only reach the XUI screens (front end, pause menu,
   // dialogs), never the match.
-  const u16 keys = static_cast<u16>(HostButtons() | (WindowFocused() && KeyDown(VK_RETURN) ? kPadA : 0));
+  // (not with Alt held: Alt+Enter switches between window and fullscreen, src/swos_window.h)
+  const u16 keys = static_cast<u16>(
+      HostButtons() | (WindowFocused() && KeyDown(VK_RETURN) && !KeyDown(VK_MENU) ? kPadA : 0));
   const ULONGLONG now = GetTickCount64();
   auto push = [&](u16 vk, u16 flags) { queue.push_back({vk, flags, now}); };
   for (const PadKey& k : kPadKeys) {

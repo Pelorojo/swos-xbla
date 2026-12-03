@@ -75,7 +75,7 @@ out.append('''# SWOSX.toml - every setting of the SWOS XBLA port, in Documents\\
 # remove the # in front of it and set the value. Strings and paths in '...', true/false, numbers.
 # Any setting can also be given for one start only on the command line:
 #   swos.exe --ui.fullscreen=false --ui.window_width=1280 --ui.window_height=720
-# In the game: F4 = settings window, F3 = debug, F7 = achievements, ` (key left of 1) = console.
+# In the game: F11 or Alt+Enter = window <-> fullscreen (this run only), F4 = settings window, F3 = debug, F7 = achievements, ` (key left of 1) = console.
 # NOTE: saving in the F4 window rewrites this file with only the changed values, without these
 # comments.
 ''')

@@ -7,6 +7,7 @@
 #include "swos_paths.h"
 #include "swos_settings.h"
 #include "swos_import.h"
+#include "swos_window.h"
 
 #include <rex/kernel/title_paths.h>
 #include <rex/kernel/title_runtime.h>
@@ -49,6 +50,7 @@ class SwosApp : public rex::app::TitleApp {
           !set)
         return set;
     }
+    swoswindow::Start();  // Alt+Enter or F11: window <-> fullscreen
     return TitleApp::OnInit();
   }
 };

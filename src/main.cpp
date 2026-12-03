@@ -8,6 +8,7 @@
 #include "swos_settings.h"
 #include "swos_import.h"
 #include "swos_window.h"
+#include "swos_keys.h"
 
 #include <rex/kernel/title_paths.h>
 #include <rex/kernel/title_runtime.h>
@@ -31,6 +32,7 @@ class SwosApp : public rex::app::TitleApp {
       if (auto set = settings.SetText(rex::SettingLayer::kTitle, name, text); !set) return set;
     }
     if (auto registered = settings.Register(swosset::Get()); !registered) return registered;
+    if (auto registered = settings.Register(swoskeys::Get()); !registered) return registered;
     return TitleApp::OnConfigure(settings);
   }
 

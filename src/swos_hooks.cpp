@@ -17,6 +17,7 @@
 #include <set>
 #include <string>
 
+#include "swos_keys.h"
 #include "swos_record.h"
 #include "swos_xrp.h"
 #include "swos_xrp_play.h"
@@ -257,8 +258,9 @@ REX_HOOK_RAW(sub_820AA1A0) {
 //
 // The title reads pad 0 through sub_82214150 (XInputGetState: r3 = user, r4 = XINPUT_STATE, then
 // XamInputGetState). After it, while our window has the focus, the keyboard is added to user 0's
-// state as pad buttons - the same buttons the title's own pad->key table (0x82491200) turns into
-// the PC version's keys:
+// state as pad buttons, by [swos.keys] in SWOSX.toml (src/swos_keys.h; the player can change them).
+// The defaults are the buttons the title's own pad->key table (0x82491200) turns into the PC
+// version's keys:
 //   arrows -> D pad (move), either Ctrl -> A (fire; the table's VK_RSHIFT), either Shift -> LB
 //   (the table's VK_RCONTROL: second fire, calls the bench), Space or Backspace -> B (the table's
 //   ' ': saves a highlight in a replay; back in menus), Esc -> START (pause menu), R -> BACK ('R', replay), S -> Y ('S', stats).
@@ -338,20 +340,8 @@ void EnterDump(const u8* base) {
   ++n;
 }
 
-u16 KeyboardButtons() {
-  u16 b = 0;
-  if (KeyDown(VK_UP)) b |= kPadUp;
-  if (KeyDown(VK_DOWN)) b |= kPadDown;
-  if (KeyDown(VK_LEFT)) b |= kPadLeft;
-  if (KeyDown(VK_RIGHT)) b |= kPadRight;
-  if (KeyDown(VK_CONTROL)) b |= kPadA;
-  if (KeyDown(VK_SHIFT)) b |= kPadLB;
-  if (KeyDown(VK_SPACE) || KeyDown(VK_BACK)) b |= kPadB;
-  if (KeyDown(VK_ESCAPE)) b |= kPadStart;
-  if (KeyDown('R')) b |= kPadBack;
-  if (KeyDown('S')) b |= kPadY;
-  return b;
-}
+// the keys of [swos.keys] (src/swos_keys.h); menu: with the menu-only A keys
+u16 KeyboardButtons(bool menu = false) { return swoskeys::Keys().Buttons(menu); }
 
 // the keyboard's buttons while our window has the focus, and the recorder's autopilot's
 u16 HostButtons() {
@@ -417,7 +407,8 @@ struct PadKey {
   u16 vk_pad;
 };
 constexpr PadKey kPadKeys[] = {
-    {kPadA, 0x5800},    {kPadB, 0x5801},     {kPadY, 0x5803},    {kPadLB, 0x5805},
+    {kPadA, 0x5800},    {kPadB, 0x5801},     {swoskeys::kX, 0x5802}, {kPadY, 0x5803},
+    {swoskeys::kRB, 0x5804}, {kPadLB, 0x5805},
     {kPadUp, 0x5810},   {kPadDown, 0x5811},  {kPadLeft, 0x5812}, {kPadRight, 0x5813},
     {kPadStart, 0x5814}, {kPadBack, 0x5815},
 };
@@ -437,9 +428,9 @@ REX_HOOK_RAW(sub_82214160) {
   static std::deque<Event> queue;
   // Enter is A here too: these keystrokes only reach the XUI screens (front end, pause menu,
   // dialogs), never the match.
-  // (not with Alt held: Alt+Enter switches between window and fullscreen, src/swos_window.h)
-  const u16 keys = static_cast<u16>(
-      HostButtons() | (WindowFocused() && KeyDown(VK_RETURN) && !KeyDown(VK_MENU) ? kPadA : 0));
+  // (with [swos.keys] a_menu, Return by default; src/swos_keys.h leaves Return out while Alt is
+  // held: Alt+Enter switches between window and fullscreen)
+  const u16 keys = static_cast<u16>((WindowFocused() ? KeyboardButtons(true) : 0) | swosrec::AutopilotButtons());
   const ULONGLONG now = GetTickCount64();
   auto push = [&](u16 vk, u16 flags) { queue.push_back({vk, flags, now}); };
   for (const PadKey& k : kPadKeys) {

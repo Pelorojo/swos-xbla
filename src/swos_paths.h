@@ -3,13 +3,15 @@
 //
 //   Documents\SWOSX\
 //     SWOSX.toml   the settings (ReXGlue's app.config_file)
+//     assets\      the game's own files, imported from the player's copy (src/swos_import.h);
+//                  used when title.game_root does not hold them
 //     logs\        ReXGlue's log files (app.log_root)
 //     save\        the saves, one file each (.HIL, .CAR, ..., OPTIONS.OPT; src/swos_saves.h)
 //     replays\     the .XRP recordings and xrp.log
 //     profile\     ReXGlue's per player data (app.user_root): the game's own save container
 //                  user.dat, which src/swos_saves.h keeps in step with save\, and achievements
 //
-// The game's own data stays with the executable. On the first start the files the port kept next
+// On the first start the files the port kept next
 // to the executable before (swos.toml, user\, replays\) are copied over; the old ones stay. When
 // Documents cannot be found or the folder not made, everything stays next to the executable.
 #pragma once
@@ -60,6 +62,7 @@ inline fs::path SaveDir() { return UserDir() / L"save"; }
 inline fs::path ProfileDir() { return InDocuments() ? UserDir() / L"profile" : ExeDir() / L"user"; }
 inline fs::path ReplayDir() { return UserDir() / L"replays"; }
 inline fs::path LogDir() { return UserDir() / L"logs"; }
+inline fs::path AssetsDir() { return UserDir() / L"assets"; }
 
 // The first start with Documents\SWOSX: what was next to the executable comes along (copied).
 inline void CopyOldFiles() {

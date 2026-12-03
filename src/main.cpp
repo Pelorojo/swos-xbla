@@ -6,6 +6,10 @@
 #include "generated/default/swos_init.h"
 #include "swos_paths.h"
 #include "swos_settings.h"
+#include "swos_import.h"
+
+#include <rex/kernel/title_paths.h>
+#include <rex/kernel/title_runtime.h>
 
 class SwosApp : public rex::app::TitleApp {
  public:
@@ -27,6 +31,25 @@ class SwosApp : public rex::app::TitleApp {
     }
     if (auto registered = settings.Register(swosset::Get()); !registered) return registered;
     return TitleApp::OnConfigure(settings);
+  }
+
+  // The game's files: where title.game_root says, else Documents\SWOSX\assets, imported from the
+  // player's copy when not there yet (a path given on the command line, e.g. dropped onto the
+  // executable, or picked in a dialog).
+  rex::Result<void> OnInit() override {
+    auto& root = GetTitleRuntime().GetTitlePaths().game_root;
+    const auto args = GetArgs();
+    const std::filesystem::path given = args.empty() ? std::filesystem::path() : std::filesystem::u8path(args.front());
+    const std::filesystem::path configured = root.Get();
+    const std::filesystem::path use = swosimport::EnsureGameFiles(configured, given);
+    if (use.empty()) return rex::Err(rex::ErrorCategory::kConfig, "the game's files were not imported");
+    if (use != configured) {
+      const std::u8string u8 = use.u8string();
+      if (auto set = root.SetText(rex::SettingLayer::kRuntime, std::string(reinterpret_cast<const char*>(u8.data()), u8.size()));
+          !set)
+        return set;
+    }
+    return TitleApp::OnInit();
   }
 };
 

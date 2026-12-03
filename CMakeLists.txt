@@ -34,6 +34,9 @@ target_link_libraries(swos PRIVATE swos_common)
 # miniz (third_party/miniz, public domain): deflate and CRC-32 for the .XRP recordings.
 add_library(swos_miniz OBJECT src/miniz_impl.c)
 target_link_libraries(swos PRIVATE swos_miniz)
+if (WIN32)
+  target_link_libraries(swos PRIVATE bcrypt comdlg32)  # the import's SHA-1 and file dialog
+endif ()
 
 # Runtime config next to the exe: settings (swos.toml) and the SDL pad
 # mappings. Copied only if missing, so local edits in the build folder stay.

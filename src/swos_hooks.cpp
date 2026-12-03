@@ -258,12 +258,11 @@ REX_HOOK_RAW(sub_820AA1A0) {
 //
 // The title reads pad 0 through sub_82214150 (XInputGetState: r3 = user, r4 = XINPUT_STATE, then
 // XamInputGetState). After it, while our window has the focus, the keyboard is added to user 0's
-// state as pad buttons, by [swos.keys] in SWOSX.toml (src/swos_keys.h; the player can change them).
-// The defaults are the buttons the title's own pad->key table (0x82491200) turns into the PC
-// version's keys:
-//   arrows -> D pad (move), either Ctrl -> A (fire; the table's VK_RSHIFT), either Shift -> LB
-//   (the table's VK_RCONTROL: second fire, calls the bench), Space or Backspace -> B (the table's
-//   ' ': saves a highlight in a replay; back in menus), Esc -> START (pause menu), R -> BACK ('R', replay), S -> Y ('S', stats).
+// state as pad buttons, by [swos.keys] in SWOSX.toml (src/swos_keys.h; the player can change
+// them): keys bound to the match's functions (fire, second fire, highlight, replay, stats) press
+// whatever pad button player 1's control scheme has for that function (the game's pad->key table,
+// 0x82491200; docs/CONTROL_SCHEMES.md). Defaults: arrows, Ctrl fire, Shift second fire / bench,
+// Space highlight, Esc START, R replay, S stats.
 // Works without a pad too: then the call is made to succeed with only the keyboard in it.
 // Menus and the title screen read key presses instead (sub_82214160 = XInputGetKeystroke, r3 = user
 // or 255 for any, r5 = XINPUT_KEYSTROKE): the same keys come in there as VK_PAD_* down/up events.
@@ -340,12 +339,13 @@ void EnterDump(const u8* base) {
   ++n;
 }
 
-// the keys of [swos.keys] (src/swos_keys.h); menu: with the menu-only A keys
-u16 KeyboardButtons(bool menu = false) { return swoskeys::Keys().Buttons(menu); }
+// the keys of [swos.keys] (src/swos_keys.h): menu = a menu screen's keystrokes, else a match's
+// pad state (by player 1's key table in guest memory, base)
+u16 KeyboardButtons(const u8* base, bool menu = false) { return swoskeys::Keys().Buttons(menu, base); }
 
 // the keyboard's buttons while our window has the focus, and the recorder's autopilot's
-u16 HostButtons() {
-  u16 b = WindowFocused() ? KeyboardButtons() : 0;
+u16 HostButtons(const u8* base) {
+  u16 b = WindowFocused() ? KeyboardButtons(base) : 0;
   b |= swosrec::AutopilotButtons();
   return b;
 }
@@ -355,7 +355,7 @@ extern "C" void __imp__sub_82214150(PPCContext& ctx, u8* base);
 
 // The pad as the title gets it: the real one, with the keyboard added to user 0's.
 static void GivePad(PPCContext& ctx, u8* base, u32 user, u32 state) {
-  KbLog("state", user, KeyboardButtons(), WindowFocused(), ctx.r3.u32);
+  KbLog("state", user, KeyboardButtons(base), WindowFocused(), ctx.r3.u32);
   swosrec::g_base = base;
   if (state != 0 && ctx.r3.u32 == 0) swosrec::NotePad(user, base + state);  // the pad as it is
   if (user != 0 || state == 0 || (!WindowFocused() && !swosrec::Autopilot())) return;
@@ -363,7 +363,7 @@ static void GivePad(PPCContext& ctx, u8* base, u32 user, u32 state) {
 
   static u16 last_keys = 0;
   static u32 changes = 0;
-  const u16 keys = HostButtons();
+  const u16 keys = HostButtons(base);
   if (keys != last_keys) {
     last_keys = keys;
     ++changes;
@@ -426,11 +426,10 @@ REX_HOOK_RAW(sub_82214160) {
     ULONGLONG time;
   };
   static std::deque<Event> queue;
-  // Enter is A here too: these keystrokes only reach the XUI screens (front end, pause menu,
-  // dialogs), never the match.
-  // (with [swos.keys] a_menu, Return by default; src/swos_keys.h leaves Return out while Alt is
-  // held: Alt+Enter switches between window and fullscreen)
-  const u16 keys = static_cast<u16>((WindowFocused() ? KeyboardButtons(true) : 0) | swosrec::AutopilotButtons());
+  // These keystrokes only reach the XUI screens (front end, pause menu, dialogs), never the
+  // match: the menu keys of [swos.keys] (src/swos_keys.h leaves Return out while Alt is held: Alt+Enter
+  // switches between window and fullscreen).
+  const u16 keys = static_cast<u16>((WindowFocused() ? KeyboardButtons(base, true) : 0) | swosrec::AutopilotButtons());
   const ULONGLONG now = GetTickCount64();
   auto push = [&](u16 vk, u16 flags) { queue.push_back({vk, flags, now}); };
   for (const PadKey& k : kPadKeys) {

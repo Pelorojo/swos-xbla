@@ -12,7 +12,7 @@ always A = choose, B = back.
 | 0-3 | arrows | move | D pad | D pad | D pad |
 | 4 | Right Shift | fire | A | B | RB |
 | 6 | R | replay | BACK | BACK | X |
-| 10 | PgUp (I) | ? | RB | RB | Y |
+| 10 / 11 | PgUp (I) / PgDn (Q) | likely the substitutions, player 1 / 2 (Amiga Q / W request them; not verified) | RB | RB | Y |
 | 13 | S | statistics | Y | Y | A |
 | 14 | Space | save highlight (in a replay) | B | X | B |
 | 15 | Right Ctrl | second fire, bench | LB | LB | LB |
@@ -24,3 +24,7 @@ the three.
 
 Amiga / DOS (SWOS United's game_loop.c, from the Amiga code): a highlight is saved only with the
 Space key, in a match or a replay; fire ends a replay. No joystick button saves one.
+
+The port's keyboard ([swos.keys], src/swos_keys.h) binds keys to these functions and presses the
+pad button player 1's table has for them at that moment, so a key does the same in every scheme
+(tested 2026-12-03 with each scheme's masks copied in as the game does).

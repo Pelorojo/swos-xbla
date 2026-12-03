@@ -68,7 +68,7 @@ for sc,cls,body in raw:
         if t in life: extra.append(life[t])
     entries.append(dict(scope=sc,name=name,full=full,typ=typ,default=fmt(typ,default),help=helptext,extra=extra))
 entries.append(dict(scope='swos',name='auto_save',full='swos.auto_save',typ='bool',default='false',help='',extra=[]))
-for n,d,h in [('a', 'Control', 'A: shoot, choose in menus'), ('a_menu', 'Return', 'A on the menu screens only, not in a match (Return held with Alt never counts)'), ('b', 'Space, Backspace', 'B: save a highlight in a replay, back in menus'), ('x', '', 'X'), ('y', 'S', 'Y: match statistics'), ('lb', 'Shift', 'LB: second fire button, bench'), ('rb', '', 'RB'), ('start', 'Escape', 'START: pause menu'), ('back', 'R', 'BACK: replay'), ('up', 'Up', 'D pad up'), ('down', 'Down', 'D pad down'), ('left', 'Left', 'D pad left'), ('right', 'Right', 'D pad right')]:
+for n,d,h in [('fire', 'Control', 'Fire (in a match)'), ('fire2', 'Shift', 'Second fire button: bench'), ('highlight', 'Space', 'Save a highlight (in a replay)'), ('replay', 'R', 'Replay'), ('stats', 'S', 'Match statistics'), ('subs', '', 'PC key PgUp / PgDn, likely the substitutions (not verified)'), ('f2', '', 'PC key F2, right stick click (not known yet)'), ('pause', 'Escape', 'START: pause menu (everywhere)'), ('up', 'Up', 'D pad up (everywhere)'), ('down', 'Down', 'D pad down'), ('left', 'Left', 'D pad left'), ('right', 'Right', 'D pad right'), ('menu_select', 'Return, Control', 'Menus: A, choose'), ('menu_back', 'Backspace, Space', 'Menus: B, back'), ('menu_x', 'X', 'Menus: X'), ('menu_y', 'Y', 'Menus: Y')]:
     entries.append(dict(scope='swos.keys',name=n,full='swos.keys.'+n,typ='std::string',default="'"+d+"'",help=h,extra=[]))
 out=[]
 out.append('''# SWOSX.toml - every setting of the SWOS XBLA port, in Documents\\SWOSX.
@@ -109,7 +109,9 @@ block('gpu.xenos',only=set(es))
 del out[xen]  # (no second [gpu.xenos] header)
 for sc in ['apu','hid','hid.sdl','swos']: block(sc,title=titles[sc])
 out.append('''
-# The keyboard's pad buttons: the keys that press each, separated by commas, by name: Control,
+# The keyboard. fire .. f2 act in a match and press whatever pad button the control scheme
+# chosen on the game's CONTROLS screen has for that function, so they work in every scheme;
+# menu_* act on the menu screens (A choose, B back). Keys separated by commas, by name: Control,
 # Shift, Alt, Return, Space, Backspace, Escape, Tab, Up, Down, Left, Right, A..Z, 0..9, F1..F24,
 # Numpad0..Numpad9, Insert, Delete, Home, End, PageUp, PageDown, ... ('' = no key). Changing one in
 # the F4 window applies at once and is written into this file. (F11, F3, F4, F7 and ` are taken.)''')

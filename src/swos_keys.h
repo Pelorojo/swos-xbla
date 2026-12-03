@@ -1,15 +1,19 @@
-// swos_keys.h - the keyboard's pad buttons, [swos.keys] in SWOSX.toml.
+// swos_keys.h - the keyboard, [swos.keys] in SWOSX.toml: keys by what they do.
 //
-// Every pad button has a setting holding the keys that press it, separated by commas, by
-// ReXGlue's key names (Control, Shift, Alt, Return, Space, Backspace, Escape, Up, A..Z, 0..9,
-// F1..F24, Numpad0.., Tab, ...; Ctrl and Enter are taken too). Empty = no key. The F4 settings
-// window shows them as text fields (ReXGlue's "press a key" field cannot take Control, Shift or
-// Alt alone, which the defaults need). A change there applies at once and is written into
-// SWOSX.toml in place (src/swos_config.h), so it needs no Save.
+// In a match the game works through PC key codes: a table per player at 0x82491200 + player *
+// 504 (18 entries of 28 bytes, +4 the pad buttons that press that key), filled from the control
+// scheme the player chose on the game's CONTROLS screen (docs/CONTROL_SCHEMES.md). A key here is
+// bound to such a function (fire, second fire, save highlight, ...), and the port presses the pad
+// button that player 1's table has for it now, so a key does the same in every scheme. The menus
+// (XUI screens) are always A = choose, B = back: menu_* keys. D pad and START are the same
+// everywhere.
 //
-// a_menu: keys that are A only on the menu screens (XUI keystrokes), not in a match: Return by
-// default, as Enter has always been. Return held with Alt is never A: Alt+Enter switches the
-// window mode (src/swos_window.h).
+// Each setting holds keys separated by commas, by ReXGlue's key names (Control, Shift, Alt,
+// Return, Space, Backspace, Escape, Up, A..Z, 0..9, F1..F24, Numpad0.., Tab, ...; Ctrl and Enter
+// are taken too). Empty = no key. The F4 settings window shows them as text fields (ReXGlue's
+// "press a key" field cannot take Control, Shift or Alt alone, which the defaults need). A change
+// there applies at once and is written into SWOSX.toml in place (src/swos_config.h). Return held
+// with Alt is never a key here: Alt+Enter switches the window mode (src/swos_window.h).
 #pragma once
 
 #define WIN32_LEAN_AND_MEAN
@@ -36,19 +40,25 @@ class Settings final : public rex::SettingOwner {
  public:
   Settings() : SettingOwner("swos.keys") {}
 
-  REX_SETTING(std::string, a, "Control", "A: shoot, choose in menus");
-  REX_SETTING(std::string, a_menu, "Return", "A on the menu screens only, not in a match");
-  REX_SETTING(std::string, b, "Space, Backspace", "B: save a highlight in a replay, back in menus");
-  REX_SETTING(std::string, x, "", "X");
-  REX_SETTING(std::string, y, "S", "Y: match statistics");
-  REX_SETTING(std::string, lb, "Shift", "LB: second fire button, bench");
-  REX_SETTING(std::string, rb, "", "RB");
-  REX_SETTING(std::string, start, "Escape", "START: pause menu");
-  REX_SETTING(std::string, back, "R", "BACK: replay");
+  // in a match, by the game's own functions (whatever pad button the scheme has for them)
+  REX_SETTING(std::string, fire, "Control", "Fire");
+  REX_SETTING(std::string, fire2, "Shift", "Second fire button: bench");
+  REX_SETTING(std::string, highlight, "Space", "Save a highlight (in a replay)");
+  REX_SETTING(std::string, replay, "R", "Replay");
+  REX_SETTING(std::string, stats, "S", "Match statistics");
+  REX_SETTING(std::string, subs, "", "PC key PgUp / PgDn, likely the substitutions (not verified)");
+  REX_SETTING(std::string, f2, "", "PC key F2, right stick click (not known yet)");
+  // everywhere
+  REX_SETTING(std::string, pause, "Escape", "START: pause menu");
   REX_SETTING(std::string, up, "Up", "D pad up");
   REX_SETTING(std::string, down, "Down", "D pad down");
   REX_SETTING(std::string, left, "Left", "D pad left");
   REX_SETTING(std::string, right, "Right", "D pad right");
+  // menus
+  REX_SETTING(std::string, menu_select, "Return, Control", "Menus: A, choose");
+  REX_SETTING(std::string, menu_back, "Backspace, Space", "Menus: B, back");
+  REX_SETTING(std::string, menu_x, "X", "Menus: X");
+  REX_SETTING(std::string, menu_y, "Y", "Menus: Y");
 };
 
 inline Settings& Get() {
@@ -86,7 +96,10 @@ inline std::vector<int> ParseKeys(const std::string& text) {
 }
 
 struct Binding {
-  uint16_t bit;
+  uint16_t bit;      // a fixed pad button, or 0:
+  int entry = -1;    // the game's key table entry (and entry2, the other player's key of a pair)
+  int entry2 = -1;
+  bool menu = false;  // menus only (else: matches only when it has an entry, everywhere when fixed)
   rex::Setting<std::string>* setting;
   std::string text;  // as last seen
   std::vector<int> keys;
@@ -94,31 +107,63 @@ struct Binding {
 
 class Table {
  public:
-  // the buttons held now; menu: the a_menu keys count too
-  uint16_t Buttons(bool menu) {
+  // the buttons held now for player 1: menu = a menu screen's keystrokes, else a match's pad
+  // state; base: guest memory (the key table), null = no match functions
+  uint16_t Buttons(bool menu, const uint8_t* base) {
     std::lock_guard lock(mutex_);
     Refresh();
     const bool alt = Down(VK_MENU);
     uint16_t b = 0;
-    for (Binding& k : bindings_)
+    for (Binding& k : bindings_) {
+      if (k.menu != menu && (k.entry >= 0 || k.menu)) continue;
+      bool held = false;
       for (int vk : k.keys)
-        if (Down(vk) && !(alt && vk == VK_RETURN)) b |= k.bit;
-    if (menu)
-      for (int vk : menu_.keys)
-        if (Down(vk) && !(alt && vk == VK_RETURN)) b |= kA;
+        if (Down(vk) && !(alt && vk == VK_RETURN)) held = true;
+      if (!held) continue;
+      if (k.entry < 0) {
+        b |= k.bit;
+      } else if (base) {
+        uint16_t m = Mask(base, k.entry);
+        if (!m && k.entry2 >= 0) m = Mask(base, k.entry2);
+        b |= m;
+      }
+    }
     return b;
   }
 
  private:
   static bool Down(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
 
+  // the pad buttons player 1's key table has for an entry now (+4, big-endian)
+  static uint16_t Mask(const uint8_t* base, int entry) {
+    const uint8_t* p = base + 0x82491204u + uint32_t(entry) * 28u;
+    return uint16_t(p[2] << 8 | p[3]);
+  }
+
   void Refresh() {
     if (bindings_.empty()) {
       Settings& s = Get();
-      bindings_ = {{kA, &s.a}, {kB, &s.b}, {kX, &s.x}, {kY, &s.y}, {kLB, &s.lb}, {kRB, &s.rb},
-                   {kStart, &s.start}, {kBack, &s.back}, {kUp, &s.up}, {kDown, &s.down},
-                   {kLeft, &s.left}, {kRight, &s.right}};
-      menu_ = {kA, &s.a_menu};
+      auto fn = [](rex::Setting<std::string>* st, int e, int e2 = -1) {
+        Binding b;
+        b.bit = 0;
+        b.setting = st;
+        b.entry = e;
+        b.entry2 = e2;
+        return b;
+      };
+      auto fixed = [](rex::Setting<std::string>* st, uint16_t bit, bool menu = false) {
+        Binding b;
+        b.bit = bit;
+        b.setting = st;
+        b.menu = menu;
+        return b;
+      };
+      bindings_ = {fn(&s.fire, 4), fn(&s.fire2, 15), fn(&s.highlight, 14), fn(&s.replay, 6),
+                   fn(&s.stats, 13), fn(&s.subs, 10, 11), fn(&s.f2, 17),
+                   fixed(&s.pause, kStart), fixed(&s.up, kUp), fixed(&s.down, kDown),
+                   fixed(&s.left, kLeft), fixed(&s.right, kRight),
+                   fixed(&s.menu_select, kA, true), fixed(&s.menu_back, kB, true),
+                   fixed(&s.menu_x, kX, true), fixed(&s.menu_y, kY, true)};
       for (Binding* k : All()) Load(*k, false);
       return;
     }
@@ -129,7 +174,6 @@ class Table {
   std::vector<Binding*> All() {
     std::vector<Binding*> v;
     for (Binding& k : bindings_) v.push_back(&k);
-    v.push_back(&menu_);
     return v;
   }
 
@@ -148,7 +192,6 @@ class Table {
 
   std::mutex mutex_;
   std::vector<Binding> bindings_;
-  Binding menu_{};
 };
 
 inline Table& Keys() {

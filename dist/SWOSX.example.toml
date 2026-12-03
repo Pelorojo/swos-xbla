@@ -216,31 +216,31 @@ shared_pads = true
 # true: every match is also kept as replays\YYYYMMDD-HHMMSS.XRP; LATEST.XRP is always written.
 auto_save = false
 
-# The keyboard's pad buttons: the keys that press each, separated by commas, by name: Control,
+# The keyboard. fire .. f2 act in a match and press whatever pad button the control scheme
+# chosen on the game's CONTROLS screen has for that function, so they work in every scheme;
+# menu_* act on the menu screens (A choose, B back). Keys separated by commas, by name: Control,
 # Shift, Alt, Return, Space, Backspace, Escape, Tab, Up, Down, Left, Right, A..Z, 0..9, F1..F24,
 # Numpad0..Numpad9, Insert, Delete, Home, End, PageUp, PageDown, ... ('' = no key). Changing one in
 # the F4 window applies at once and is written into this file. (F11, F3, F4, F7 and ` are taken.)
 
 [swos.keys]  # keyboard
-# A: shoot, choose in menus
-# a = 'Control'
-# A on the menu screens only, not in a match (Return held with Alt never counts)
-# a_menu = 'Return'
-# B: save a highlight in a replay, back in menus
-# b = 'Space, Backspace'
-# X
-# x = ''
-# Y: match statistics
-# y = 'S'
-# LB: second fire button, bench
-# lb = 'Shift'
-# RB
-# rb = ''
-# START: pause menu
-# start = 'Escape'
-# BACK: replay
-# back = 'R'
-# D pad up
+# Fire (in a match)
+# fire = 'Control'
+# Second fire button: bench
+# fire2 = 'Shift'
+# Save a highlight (in a replay)
+# highlight = 'Space'
+# Replay
+# replay = 'R'
+# Match statistics
+# stats = 'S'
+# PC key PgUp / PgDn, likely the substitutions (not verified)
+# subs = ''
+# PC key F2, right stick click (not known yet)
+# f2 = ''
+# START: pause menu (everywhere)
+# pause = 'Escape'
+# D pad up (everywhere)
 # up = 'Up'
 # D pad down
 # down = 'Down'
@@ -248,6 +248,14 @@ auto_save = false
 # left = 'Left'
 # D pad right
 # right = 'Right'
+# Menus: A, choose
+# menu_select = 'Return, Control'
+# Menus: B, back
+# menu_back = 'Backspace, Space'
+# Menus: X
+# menu_x = 'X'
+# Menus: Y
+# menu_y = 'Y'
 
 [app]  # folders
 # Set by the port (Documents\SWOSX\SWOSX.toml); a value here has no effect. (needs a restart)

@@ -13,7 +13,8 @@ contains the recompiled game code.
 ## Why this port
 
 *Sensible World of Soccer* came out on the Amiga and the PC in 1994. In 2007/08 it came to
-Xbox Live Arcade with a new HD look, online play and its own changes to the game. That version
+Xbox Live Arcade with a new HD look, online play and its own changes to the game (the
+[Xbox.com page of the time](https://xbox.swos.eu/), archived). That version
 runs only on Xbox consoles: the Xbox 360, and the Xbox One and Series X|S through backward
 compatibility.
 

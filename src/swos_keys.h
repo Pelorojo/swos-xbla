@@ -35,6 +35,23 @@ namespace swoskeys {
 constexpr uint16_t kUp = 0x0001, kDown = 0x0002, kLeft = 0x0004, kRight = 0x0008;
 constexpr uint16_t kStart = 0x0010, kBack = 0x0020, kLB = 0x0100, kRB = 0x0200;
 constexpr uint16_t kA = 0x1000, kB = 0x2000, kX = 0x4000, kY = 0x8000;
+constexpr uint16_t kLeftThumb = 0x0040;  // the left stick's click: in none of the game's schemes
+
+// the pad buttons a player's key table has for an entry now (+4 of the entry, big-endian): what
+// the control scheme chosen for that player presses for that function
+inline uint16_t SchemeButtons(const uint8_t* base, uint32_t player, int entry) {
+  const uint8_t* p = base + 0x82491204u + player * 504u + uint32_t(entry) * 28u;
+  return uint16_t(p[2] << 8 | p[3]);
+}
+constexpr int kEntryFire2 = 15;  // second fire, the bench
+
+// A two-button joystick's second button, mapped to the left stick's click (gamecontrollerdb.txt):
+// as in the DOS version it calls the bench in a match, whatever the scheme (its second fire
+// button), and is B (back) in the menus (the keystroke hook). On a real pad the click does the same.
+inline uint16_t SecondButton(uint16_t buttons, const uint8_t* base, uint32_t player) {
+  if (!(buttons & kLeftThumb)) return buttons;
+  return uint16_t((buttons & ~kLeftThumb) | SchemeButtons(base, player, kEntryFire2));
+}
 
 class Settings final : public rex::SettingOwner {
  public:
@@ -134,11 +151,8 @@ class Table {
  private:
   static bool Down(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
 
-  // the pad buttons player 1's key table has for an entry now (+4, big-endian)
-  static uint16_t Mask(const uint8_t* base, int entry) {
-    const uint8_t* p = base + 0x82491204u + uint32_t(entry) * 28u;
-    return uint16_t(p[2] << 8 | p[3]);
-  }
+  // the pad buttons player 1's key table has for an entry now
+  static uint16_t Mask(const uint8_t* base, int entry) { return SchemeButtons(base, 0, entry); }
 
   void Refresh() {
     if (bindings_.empty()) {

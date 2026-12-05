@@ -5,7 +5,8 @@ import re,sys
 raw=[l.rstrip('\n').split('\t') for l in open(sys.argv[1])]
 active=dict(a.split('=',1) for a in sys.argv[3:])  # 'scope.name=value  # comment'
 # defaults the port sets in code (src/main.cpp), shown instead of the SDK's
-port_default={'ui.title':"'SWOS 2007'"}
+port_default={'ui.title':"'SWOS 2007'",
+ 'hid.sdl.mappings_file':"'C:\\path\\to\\gamecontrollerdb.txt'"}
 # player-facing notes replace the SDK's help text
 note={
 'title.game_root':"Folder with the game's files (default.xex, SWOS.xzp, data\\). Empty: Documents\\SWOSX\\assets,\n# imported from your copy of the game on the first start.",
@@ -19,6 +20,7 @@ note={
 'hid.shared_pads':"true: every pad controls player 1. false: pad 1 = player 1, pad 2 = player 2 (two-player matches).",
 'hid.mnk_mode':"Keyboard and mouse act as a pad.",
 'ui.title':"Window title.",
+'hid.sdl.mappings_file':"SDL mappings for pads SDL does not know. Default: gamecontrollerdb.txt next to this file,\n# written on the first start; add a line there for your pad (https://github.com/mdqinc/SDL_GameControllerDB).",
 'ui.fullscreen':"true: borderless fullscreen on the whole monitor. false: a window of window_width x window_height.",
 'ui.fullscreen_exclusive':"With fullscreen: exclusive fullscreen (switches the monitor's mode) instead of borderless.",
 'ui.window_width':"Window width in pixels, 0 = the video mode width (ui.video_mode_width).",

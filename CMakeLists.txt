@@ -38,12 +38,15 @@ if (WIN32)
   target_link_libraries(swos PRIVATE bcrypt comdlg32)  # the import's SHA-1 and file dialog
 endif ()
 
-# The settings file the exe writes on its first start (Documents\SWOSX\SWOSX.toml, when there is
-# none yet): dist/SWOSX.example.toml, built in as swos_default_toml.h.
+# The files the exe writes into Documents\SWOSX on its first start, when they are not there yet:
+# SWOSX.toml (dist/SWOSX.example.toml) and gamecontrollerdb.txt (the SDL pad mappings), built in
+# as swos_defaults.h. So the exe needs nothing next to it but its DLLs.
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/dist/SWOSX.example.toml" SWOS_DEFAULT_TOML)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/dist/gamecontrollerdb.txt" SWOS_DEFAULT_PADS)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-             "${CMAKE_CURRENT_SOURCE_DIR}/dist/SWOSX.example.toml")
-configure_file(src/swos_default_toml.h.in "${CMAKE_CURRENT_BINARY_DIR}/swos_default_toml.h" @ONLY)
+             "${CMAKE_CURRENT_SOURCE_DIR}/dist/SWOSX.example.toml"
+             "${CMAKE_CURRENT_SOURCE_DIR}/dist/gamecontrollerdb.txt")
+configure_file(src/swos_defaults.h.in "${CMAKE_CURRENT_BINARY_DIR}/swos_defaults.h" @ONLY)
 target_include_directories(swos PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 
 # The executable's icon: the game's own TitleIcon.png from assets\ (64x64), wrapped into an .ico at
@@ -64,9 +67,3 @@ if (WIN32 AND EXISTS "${SWOS_TITLE_ICON}")
   set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/swos_icon.rc" PROPERTIES
                               OBJECT_DEPENDS "${SWOS_ICO}")
 endif ()
-
-# The SDL pad mappings next to the exe. Copied only if missing, so local edits stay.
-add_custom_command(TARGET swos POST_BUILD
-  COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}/dist/gamecontrollerdb.txt
-          -DDST=$<TARGET_FILE_DIR:swos>/gamecontrollerdb.txt
-          -P ${CMAKE_CURRENT_SOURCE_DIR}/dist/copy_if_missing.cmake)

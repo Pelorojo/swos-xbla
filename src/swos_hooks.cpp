@@ -327,6 +327,13 @@ REX_HOOK_RAW(sub_82214150) {
   const u32 user = ctx.r3.u32;
   const u32 state = ctx.r4.u32;
   __imp__sub_82214150(ctx, base);
+  if (state && ctx.r3.u32 == 0 && user < 2) {  // the second button (src/swos_keys.h), by the player's scheme
+    const u16 b = LoadU16(base, state + 4), to = swoskeys::SecondButton(b, base, user);
+    if (to != b) {
+      base[state + 4] = static_cast<u8>(to >> 8);
+      base[state + 5] = static_cast<u8>(to);
+    }
+  }
   GivePad(ctx, base, user, state);
   if (state && swosxrpplay::Active()) {  // SWOS_PLAY_XRP: the recorded read instead
     if (WindowFocused() && KeyDown(VK_F10)) {
@@ -406,6 +413,14 @@ REX_HOOK_RAW(sub_82214160) {
     return;
   }
   __imp__sub_82214160(ctx, base);
+  // a pad's left stick click (a joystick's second button, src/swos_keys.h) is B in the menus
+  if (ctx.r3.u32 == 0 && out != 0) {
+    u8* p = base + out;
+    if ((p[0] << 8 | p[1]) == 0x5816) {  // VK_PAD_LTHUMB_PRESS -> VK_PAD_B
+      p[0] = 0x58;
+      p[1] = 0x01;
+    }
+  }
 }
 
 // --- recorder: one record per iteration of the match loop -----------------------

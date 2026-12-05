@@ -209,8 +209,9 @@ shared_pads = true
 # mnk_passthrough = false
 
 [hid.sdl]  # controller mappings
-# SDL gamepad mappings file (needs a restart)
-# mappings_file = '{app.root}/gamecontrollerdb.txt'
+# SDL mappings for pads SDL does not know. Default: gamecontrollerdb.txt next to this file,
+# written on the first start; add a line there for your pad (https://github.com/mdqinc/SDL_GameControllerDB). (needs a restart)
+# mappings_file = 'C:\path\to\gamecontrollerdb.txt'
 
 [swos]  # the port's own
 # true: every match is also kept as replays\YYYYMMDD-HHMMSS.XRP; LATEST.XRP is always written.

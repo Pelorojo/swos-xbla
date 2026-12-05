@@ -1,0 +1,11 @@
+// swos_defaults.h - made by CMake from swos_defaults.h.in: the files the port writes into
+// Documents\SWOSX on its first start (src/main.cpp), when they are not there yet. Edit the files
+// in dist/, not this one.
+#pragma once
+
+namespace swosdefault {
+// dist/SWOSX.example.toml: every setting, commented
+inline constexpr char kToml[] = R"swosx(@SWOS_DEFAULT_TOML@)swosx";
+// dist/gamecontrollerdb.txt: SDL mappings for pads SDL does not know by itself
+inline constexpr char kPads[] = R"swosx(@SWOS_DEFAULT_PADS@)swosx";
+}  // namespace swosdefault

@@ -3,6 +3,7 @@
 //
 //   Documents\SWOSX\
 //     SWOSX.toml   the settings (ReXGlue's app.config_file)
+//     gamecontrollerdb.txt  SDL mappings for pads SDL does not know (hid.sdl.mappings_file)
 //     assets\      the game's own files, imported from the player's copy (src/swos_import.h);
 //                  used when title.game_root does not hold them
 //     logs\        ReXGlue's log files (app.log_root)
@@ -11,7 +12,7 @@
 //     profile\     ReXGlue's per player data (app.user_root): the game's own save container
 //                  user.dat, which src/swos_saves.h keeps in step with save\, and achievements
 //
-// SWOSX.toml is written on the first start (WriteDefaultConfig: every setting, commented). The
+// SWOSX.toml and gamecontrollerdb.txt are written on the first start (WriteIfMissing). The
 // folders the port kept next to the executable before (user\, replays\) are copied over once; the
 // old ones stay. When Documents cannot be found or the folder not made, everything stays next to
 // the executable (the settings in swos.toml there).
@@ -66,6 +67,7 @@ inline fs::path ProfileDir() { return InDocuments() ? UserDir() / L"profile" : E
 inline fs::path ReplayDir() { return UserDir() / L"replays"; }
 inline fs::path LogDir() { return UserDir() / L"logs"; }
 inline fs::path AssetsDir() { return UserDir() / L"assets"; }
+inline fs::path PadsFile() { return UserDir() / L"gamecontrollerdb.txt"; }
 
 // The first start with Documents\SWOSX: what was next to the executable comes along (copied).
 inline void CopyOldFiles() {
@@ -88,16 +90,17 @@ inline void CopyOldFiles() {
   for (const fs::path& d : {SaveDir(), ProfileDir(), ReplayDir(), LogDir()}) fs::create_directories(d, ec);
 }
 
-// No settings file yet: `text` (every setting, commented, src/swos_default_toml.h) becomes it.
-inline void WriteDefaultConfig(const char* text) {
+// A file the player keeps and may edit (SWOSX.toml, gamecontrollerdb.txt): `text` becomes it when
+// it is not there yet (swos_defaults.h); one that is there is never touched.
+inline void WriteIfMissing(const fs::path& file, const char* text) {
   std::error_code ec;
-  if (fs::exists(ConfigFile(), ec)) return;
-  const fs::path tmp = ConfigFile().wstring() + L".tmp";
+  if (fs::exists(file, ec)) return;
+  const fs::path tmp = file.wstring() + L".tmp";
   if (FILE* f = _wfopen(tmp.c_str(), L"wb")) {
     const size_t n = std::strlen(text);
     const bool ok = std::fwrite(text, 1, n, f) == n;
     std::fclose(f);
-    if (ok) fs::rename(tmp, ConfigFile(), ec);
+    if (ok) fs::rename(tmp, file, ec);
     else fs::remove(tmp, ec);
   }
 }

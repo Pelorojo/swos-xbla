@@ -4,7 +4,7 @@
 #include <rex/settings_registry.h>
 
 #include "generated/default/swos_init.h"
-#include "swos_default_toml.h"
+#include "swos_defaults.h"
 #include "swos_paths.h"
 #include "swos_settings.h"
 #include "swos_import.h"
@@ -22,11 +22,14 @@ class SwosApp : public rex::app::TitleApp {
   // The player's files in Documents\SWOSX (src/swos_paths.h), set before the config file is read.
   rex::Result<void> OnConfigure(rex::SettingsRegistry& settings) override {
     swospaths::CopyOldFiles();
-    swospaths::WriteDefaultConfig(swosdefault::kToml);  // the first start: SWOSX.toml, every setting
+    // the first start: SWOSX.toml (every setting) and gamecontrollerdb.txt (pads SDL does not know)
+    swospaths::WriteIfMissing(swospaths::ConfigFile(), swosdefault::kToml);
+    swospaths::WriteIfMissing(swospaths::PadsFile(), swosdefault::kPads);
     const std::pair<const char*, std::filesystem::path> paths[] = {
         {"app.config_file", swospaths::ConfigFile()},
         {"app.user_root", swospaths::ProfileDir()},
         {"app.log_root", swospaths::LogDir()},
+        {"hid.sdl.mappings_file", swospaths::PadsFile()},
     };
     for (const auto& [name, path] : paths) {
       const std::u8string u8 = path.u8string();
@@ -39,6 +42,16 @@ class SwosApp : public rex::app::TitleApp {
     if (auto registered = settings.Register(swosset::Get()); !registered) return registered;
     if (auto registered = settings.Register(swoskeys::Get()); !registered) return registered;
     return TitleApp::OnConfigure(settings);
+  }
+
+  // The game ended by itself (its own quit): the window closes, as a PC game does. ReXGlue would ask
+  // "Restart / Exit" first. A data error or a system error keeps that prompt, so it is seen.
+  void OnTitleExit(rex::kernel::TitleExitReason reason) override {
+    if (reason == rex::kernel::TitleExitReason::kNormalExit || reason == rex::kernel::TitleExitReason::kHardExit) {
+      rex::app::RequestShutdown(0);
+      return;
+    }
+    TitleApp::OnTitleExit(reason);
   }
 
   // The game's files: where title.game_root says, else Documents\SWOSX\assets, imported from the

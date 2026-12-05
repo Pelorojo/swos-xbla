@@ -1,4 +1,5 @@
 # SDL gamepad mappings, read at startup. Add a line for any pad SDL does not know.
 # Line format and a big community list: https://github.com/mdqinc/SDL_GameControllerDB
-# DaemonBite Sega 2-player USB adapter (Arduino Leonardo 2341:8036): d-pad from axes, A, B, Start.
-03000000412300003680000000000000,DaemonBite Sega 2P,a:b0,b:b1,start:b6,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0,platform:Windows,
+# DaemonBite Sega 2-player USB adapter (Arduino Leonardo 2341:8036): d-pad from axes, fire A, Start.
+# The second button goes on leftstick: the port makes it the bench in a match and B in the menus.
+03000000412300003680000000000000,DaemonBite Sega 2P,a:b0,leftstick:b1,start:b6,dpup:-a1,dpdown:+a1,dpleft:-a0,dpright:+a0,platform:Windows,

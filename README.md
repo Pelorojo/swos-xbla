@@ -122,6 +122,7 @@ files, such as an updated team database, are taken as they are and listed in the
 | Path | Content |
 |---|---|
 | `SWOSX.toml` | the settings |
+| `gamecontrollerdb.txt` | mappings for pads SDL does not know |
 | `assets\` | the imported game files |
 | `save\` | the saves, one file each (`.HIL`, `.CAR`, `.SEA`, ..., `OPTIONS.OPT`) |
 | `replays\` | the match recordings (`.XRP`) and `xrp.log` |
@@ -160,8 +161,14 @@ Note: the overlay's own *Save* button rewrites `SWOSX.toml` without its comments
 ## Controls
 
 **Pads.** Any pad SDL knows works as an Xbox 360 pad. Pads SDL does not know need a line in
-`gamecontrollerdb.txt` next to `swos.exe`; see
-[SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB).
+`Documents\SWOSX\gamecontrollerdb.txt` (written on the first start); see
+[SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB). The file already has the
+DaemonBite USB adapter for retro joysticks.
+
+**Two-button joysticks.** As in the DOS version, the second button calls the bench in a match, and
+in the menus it is B (back). Map it to `leftstick` (the left stick's click, which none of the game's
+control schemes uses): the port turns it into the second fire button of the chosen scheme in a
+match and into B in the menus. For example: `...,a:b0,leftstick:b1,...`.
 
 **Keyboard.** In a match the keys are bound to the game's functions, not to pad buttons. The
 game's CONTROLS screen offers three control schemes. Each one puts the functions on other pad
@@ -202,7 +209,7 @@ of the game's own `.HIL` highlights (from `save\`) in SWOS United is in the work
 |---|---|
 | `swos_manifest.toml` | ReXGlue codegen manifest (`setjmp`/`longjmp` addresses) |
 | `src/` | program entry (`main.cpp`), hooks (`swos_hooks.cpp`) and the port's own parts (`swos_*.h`) |
-| `dist/` | `SWOSX.example.toml` (built into the exe as the first `SWOSX.toml`), `gamecontrollerdb.txt` |
+| `dist/` | `SWOSX.example.toml` and `gamecontrollerdb.txt`, built into the exe and written to `Documents\SWOSX` on the first start |
 | `scripts/` | SDK build, game build, launcher |
 | `docs/TECHNICAL_NOTES.md` | how the port was brought up, every fix explained |
 | `docs/XRP_FORMAT.md` | the recording format |

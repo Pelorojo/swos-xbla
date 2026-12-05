@@ -4,6 +4,8 @@
 import re,sys
 raw=[l.rstrip('\n').split('\t') for l in open(sys.argv[1])]
 active=dict(a.split('=',1) for a in sys.argv[3:])  # 'scope.name=value  # comment'
+# defaults the port sets in code (src/main.cpp), shown instead of the SDK's
+port_default={'ui.title':"'SWOS 2007'"}
 # player-facing notes replace the SDK's help text
 note={
 'title.game_root':"Folder with the game's files (default.xex, SWOS.xzp, data\\). Empty: Documents\\SWOSX\\assets,\n# imported from your copy of the game on the first start.",
@@ -16,6 +18,7 @@ note={
 'kernel.command_line':"Arguments the game sees after default.xex.",
 'hid.shared_pads':"true: every pad controls player 1. false: pad 1 = player 1, pad 2 = player 2 (two-player matches).",
 'hid.mnk_mode':"Keyboard and mouse act as a pad.",
+'ui.title':"Window title.",
 'ui.fullscreen':"true: borderless fullscreen on the whole monitor. false: a window of window_width x window_height.",
 'ui.fullscreen_exclusive':"With fullscreen: exclusive fullscreen (switches the monitor's mode) instead of borderless.",
 'ui.window_width':"Window width in pixels, 0 = the video mode width (ui.video_mode_width).",
@@ -94,7 +97,7 @@ def block(sc,only=None,title=None):
         if e['full'] in active:
             out.append(e['name']+' = '+active[e['full']])
         else:
-            out.append('# '+e['name']+' = '+e['default'])
+            out.append('# '+e['name']+' = '+port_default.get(e['full'],e['default']))
 titles={'title':"the game's files",'kernel':'the console','ui':'window and display','gpu':'graphics',
  'apu':'sound','hid':'controllers, keyboard, mouse','hid.sdl':'controller mappings','swos':"the port's own",
  'app':'folders','log':'log files (Documents\\SWOSX\\logs)','ui.sdl':'','clock':'','perf':'profiling',

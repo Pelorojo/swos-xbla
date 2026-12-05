@@ -40,8 +40,8 @@ license_mask = 1
 [ui]  # window and display
 # UI driver, none for headless in an app that does not require a UI (needs a restart)
 # driver = 'sdl3'
-# Window title, the app name when empty
-# title = ''
+# Window title.
+# title = 'SWOS 2007'
 # Window width in pixels, 0 = the video mode width (ui.video_mode_width). (range 0..16384)
 # window_width = 0
 # Window height in pixels, 0 = the video mode height. (range 0..16384)

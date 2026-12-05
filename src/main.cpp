@@ -33,6 +33,9 @@ class SwosApp : public rex::app::TitleApp {
       const std::string text(reinterpret_cast<const char*>(u8.data()), u8.size());
       if (auto set = settings.SetText(rex::SettingLayer::kTitle, name, text); !set) return set;
     }
+    // The window title: SWOS 2007, after the original project's name (SWOS2007: its executable and
+    // build folder); SWOSX.toml can change it (ui.title). Without it ReXGlue shows its app name.
+    if (auto set = settings.SetText(rex::SettingLayer::kTitle, "ui.title", "SWOS 2007"); !set) return set;
     if (auto registered = settings.Register(swosset::Get()); !registered) return registered;
     if (auto registered = settings.Register(swoskeys::Get()); !registered) return registered;
     return TitleApp::OnConfigure(settings);

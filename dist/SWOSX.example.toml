@@ -227,16 +227,16 @@ auto_save = false
 [swos.keys]  # keyboard
 # Fire (in a match)
 # fire = 'Control'
-# Second fire button: bench
-# fire2 = 'Shift'
+# Call the bench (when the ball is out of play)
+# bench = 'Shift'
 # Save a highlight (in a replay)
 # highlight = 'Space'
 # Replay
 # replay = 'R'
 # Match statistics
 # stats = 'S'
-# PC key PgUp / PgDn, likely the substitutions (not verified)
-# subs = ''
+# PC key Right Ctrl, LB in every scheme (what it does is not known yet)
+# fire2 = ''
 # PC key F2, right stick click (not known yet)
 # f2 = ''
 # START: pause menu (everywhere)

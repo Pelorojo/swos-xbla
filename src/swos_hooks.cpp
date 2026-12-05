@@ -261,7 +261,7 @@ REX_HOOK_RAW(sub_820AA1A0) {
 // state as pad buttons, by [swos.keys] in SWOSX.toml (src/swos_keys.h; the player can change
 // them): keys bound to the match's functions (fire, second fire, highlight, replay, stats) press
 // whatever pad button player 1's control scheme has for that function (the game's pad->key table,
-// 0x82491200; docs/CONTROL_SCHEMES.md). Defaults: arrows, Ctrl fire, Shift second fire / bench,
+// 0x82491200; docs/CONTROL_SCHEMES.md). Defaults: arrows, Ctrl fire, Shift bench,
 // Space highlight, Esc START, R replay, S stats.
 // Works without a pad too: then the call is made to succeed with only the keyboard in it.
 // Menus and the title screen read key presses instead (sub_82214160 = XInputGetKeystroke, r3 = user

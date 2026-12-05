@@ -12,10 +12,10 @@ always A = choose, B = back.
 | 0-3 | arrows | move | D pad | D pad | D pad |
 | 4 | Right Shift | fire | A | B | RB |
 | 6 | R | replay | BACK | BACK | X |
-| 10 / 11 | PgUp (I) / PgDn (Q) | likely the substitutions, player 1 / 2 (Amiga Q / W request them; not verified) | RB | RB | Y |
+| 10 / 11 | PgUp (I) / PgDn (Q) | call the bench, player 1 / 2 (verified: a match played by hand and recorded, bench called with RB) | RB | RB | Y |
 | 13 | S | statistics | Y | Y | A |
 | 14 | Space | save highlight (in a replay) | B | X | B |
-| 15 | Right Ctrl | second fire, bench | LB | LB | LB |
+| 15 | Right Ctrl | second fire button of the PC version; what it does in this game is not known yet (not the bench) | LB | LB | LB |
 | 17 | F2 | ? | RS click | RS click | RS click |
 
 Entries without a pad button: 5 (P), 7 (H), 8 (F9, C), 9 (F10, D), 11 (PgDn, Q), 12 (Esc), 16 (F1).

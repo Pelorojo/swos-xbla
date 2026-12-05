@@ -178,11 +178,11 @@ Space always saves a highlight and never shoots. The menus are always A = choose
 | `[swos.keys]` | Default | Does |
 |---|---|---|
 | `fire` | Ctrl | fire |
-| `fire2` | Shift | second fire button: bench |
+| `bench` | Shift | call the bench (ball out of play) |
 | `highlight` | Space | save a highlight (in a replay) |
 | `replay` | R | replay |
 | `stats` | S | match statistics |
-| `subs`, `f2` | – | not verified yet, unbound |
+| `fire2`, `f2` | – | PC keys Right Ctrl and F2: what they do in this game is not known yet, unbound |
 | `pause` | Esc | pause menu (START) |
 | `up`, `down`, `left`, `right` | arrow keys | D pad |
 | `menu_select` | Return, Ctrl | menus: A |

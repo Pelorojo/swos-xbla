@@ -43,14 +43,20 @@ inline uint16_t SchemeButtons(const uint8_t* base, uint32_t player, int entry) {
   const uint8_t* p = base + 0x82491204u + player * 504u + uint32_t(entry) * 28u;
   return uint16_t(p[2] << 8 | p[3]);
 }
-constexpr int kEntryFire2 = 15;  // second fire, the bench
+// the bench: PC keys PgUp (entry 10) / PgDn (11), one for each player's side; RB in the game's
+// default scheme (a match played by hand and recorded, the bench called with RB)
+constexpr int kEntryBench = 10, kEntryBench2 = 11;
+inline uint16_t BenchButtons(const uint8_t* base, uint32_t player) {
+  const uint16_t m = SchemeButtons(base, player, kEntryBench);
+  return m ? m : SchemeButtons(base, player, kEntryBench2);
+}
 
 // A two-button joystick's second button, mapped to the left stick's click (gamecontrollerdb.txt):
-// as in the DOS version it calls the bench in a match, whatever the scheme (its second fire
-// button), and is B (back) in the menus (the keystroke hook). On a real pad the click does the same.
+// as in the DOS version it calls the bench in a match, whatever the scheme, and is B (back) in the
+// menus (the keystroke hook). On a real pad the click does the same.
 inline uint16_t SecondButton(uint16_t buttons, const uint8_t* base, uint32_t player) {
   if (!(buttons & kLeftThumb)) return buttons;
-  return uint16_t((buttons & ~kLeftThumb) | SchemeButtons(base, player, kEntryFire2));
+  return uint16_t((buttons & ~kLeftThumb) | BenchButtons(base, player));
 }
 
 class Settings final : public rex::SettingOwner {
@@ -59,11 +65,11 @@ class Settings final : public rex::SettingOwner {
 
   // in a match, by the game's own functions (whatever pad button the scheme has for them)
   REX_SETTING(std::string, fire, "Control", "Fire");
-  REX_SETTING(std::string, fire2, "Shift", "Second fire button: bench");
+  REX_SETTING(std::string, bench, "Shift", "Call the bench (when the ball is out of play)");
   REX_SETTING(std::string, highlight, "Space", "Save a highlight (in a replay)");
   REX_SETTING(std::string, replay, "R", "Replay");
   REX_SETTING(std::string, stats, "S", "Match statistics");
-  REX_SETTING(std::string, subs, "", "PC key PgUp / PgDn, likely the substitutions (not verified)");
+  REX_SETTING(std::string, fire2, "", "PC key Right Ctrl, LB in every scheme (what it does is not known yet)");
   REX_SETTING(std::string, f2, "", "PC key F2, right stick click (not known yet)");
   // everywhere
   REX_SETTING(std::string, pause, "Escape", "START: pause menu");
@@ -172,8 +178,8 @@ class Table {
         b.menu = menu;
         return b;
       };
-      bindings_ = {fn(&s.fire, 4), fn(&s.fire2, 15), fn(&s.highlight, 14), fn(&s.replay, 6),
-                   fn(&s.stats, 13), fn(&s.subs, 10, 11), fn(&s.f2, 17),
+      bindings_ = {fn(&s.fire, 4), fn(&s.bench, kEntryBench, kEntryBench2), fn(&s.highlight, 14),
+                   fn(&s.replay, 6), fn(&s.stats, 13), fn(&s.fire2, 15), fn(&s.f2, 17),
                    fixed(&s.pause, kStart), fixed(&s.up, kUp), fixed(&s.down, kDown),
                    fixed(&s.left, kLeft), fixed(&s.right, kRight),
                    fixed(&s.menu_select, kA, true), fixed(&s.menu_back, kB, true),

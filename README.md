@@ -164,3 +164,7 @@ and it also plays the game's own `.HIL` highlights from `save\`.
 Sensible World of Soccer is a trademark of its owners. This repository contains no game code or
 data. It holds only the build setup and the port's own code, which is applied to a recompilation
 that you generate from a copy of the game you own.
+
+The port's own code has no license yet: all rights reserved. You may build it and play it with
+your own copy of the game. Ask before reusing the code elsewhere. `third_party/miniz` keeps its
+own MIT license.

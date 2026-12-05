@@ -10,13 +10,60 @@ data from it at runtime. The recompiled C++ is generated on your machine during 
 never committed. For the same reason there are no prebuilt `swos.exe` releases: the executable
 contains the recompiled game code.
 
+## Why this port
+
+*Sensible World of Soccer* came out on the Amiga and the PC in 1994. In 2007/08 it came to
+Xbox Live Arcade with a new HD look, online play and its own changes to the game. That version
+runs only on an Xbox 360, and the console's store closed in 2024.
+
+This port recompiles the XBLA game for the PC. Every line of the game's own logic is the
+original, translated from PowerPC to x86-64, so the game plays exactly as it does on the
+console. The port adds only what a PC needs (windows, keyboard, files you can reach) and fixes
+a few things the XBLA version got wrong (see *Improvements*).
+
+### Part of a bigger plan
+
+```
+SWOS-RE        reverse engineering of the Amiga game (Ben Baker)
+   └─ OpenSWOS     the Amiga game rebuilt in C (Ben Baker, GPL-3.0)
+         └─ SWOS United   Amiga, PC and XBLA in one game
+                ▲
+                └─ this port: the XBLA original, as the reference
+```
+
+[SWOS United](https://github.com/SWOS-United/SWOS-United) aims to bring all three versions of
+the game together under one roof: the Amiga original, the PC version and the XBLA version, each
+one 100% authentic in how it plays, not an imitation. SWOS United is built on
+[OpenSWOS](https://github.com/benbaker76/OpenSWOS), which rebuilt the Amiga game in C from
+[SWOS-RE](https://github.com/benbaker76/SWOS-RE).
+
+For the XBLA part, "authentic" has to be proven. This port delivers the proof. Every match is
+recorded as an `.XRP` file with the pads' input and the game's state in every frame. SWOS United
+can play the same match from the same input and compare every frame with the recording. Playback
+of `.XRP` recordings and of the game's own `.HIL` highlights in SWOS United is in the works.
+
+## Improvements over the Xbox 360 version
+
+The game itself is unchanged. These are the only differences:
+
+- **The result panel leaves when play resumes.** The original game hides the score the moment
+  play restarts. The XBLA HUD kept it on screen for up to 3 seconds (5 at half-time) into live
+  play after every stoppage. Now it slides out as the original intends.
+- **Score box at the widescreen edge.** The top-left score box sat inside a centred 4:3 area.
+  It now sits at the edge of the 16:9 picture, as on a 4:3 screen it sits at its edge.
+- **The side stands cheer.** The crowd at the sides of the pitch never cheered: the game only
+  kept a mood for the stands behind the goals. The side stands wear the bottom stand's colours,
+  and now they cheer along with it.
+- **Every match recorded** as `.XRP` (see *Recordings*).
+- **Saves as single files** in `Documents\SWOSX\save`: highlights, careers, seasons, tactics.
+- **PC controls:** the keyboard follows the control scheme chosen in the game. F11 or Alt+Enter
+  switches between window and fullscreen.
+- **Your own copy of the game**, imported from the console's package, a `.zip` or a folder.
+
 ## Status
 
 - Boots, menus, full matches with CLASSIC and ENHANCED graphics, highlights and saves.
 - Locked 60 fps at native 1280x720 on a GTX 1050 Ti (Direct3D 12; Vulkan works too).
-- Every match is recorded to an `.XRP` file (see *Recordings*).
-- Keyboard controls follow the control scheme chosen in the game (see *Controls*).
-- Fix: the in-match result panel now leaves as soon as play resumes (see `docs/TECHNICAL_NOTES.md`).
 - Not tested: Xbox Live features, two-player setups beyond shared pads, Linux/macOS.
 
 ## Requirements (Windows)
@@ -143,8 +190,8 @@ player 1. The schemes are listed in `docs/CONTROL_SCHEMES.md`.
 
 Every match is written to `Documents\SWOSX\replays\LATEST.XRP` when the result screen comes up.
 With `swos.auto_save = true`, each match is also kept as `replays\YYYYMMDD-HHMMSS.XRP`. The format
-(`docs/XRP_FORMAT.md`) is a sibling of SWOS United's `.SRP`. SWOS United plays these files,
-and it also plays the game's own `.HIL` highlights from `save\`.
+(`docs/XRP_FORMAT.md`) is a sibling of SWOS United's `.SRP`. Playback of `.XRP` recordings and
+of the game's own `.HIL` highlights (from `save\`) in SWOS United is in the works.
 
 ## Repository layout
 

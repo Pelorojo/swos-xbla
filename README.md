@@ -14,7 +14,8 @@ contains the recompiled game code.
 
 *Sensible World of Soccer* came out on the Amiga and the PC in 1994. In 2007/08 it came to
 Xbox Live Arcade with a new HD look, online play and its own changes to the game. That version
-runs only on an Xbox 360, and the console's store closed in 2024.
+runs only on Xbox consoles: the Xbox 360, and the Xbox One and Series X|S through backward
+compatibility.
 
 This port recompiles the XBLA game for the PC. Every line of the game's own logic is the
 original, translated from PowerPC to x86-64, so the game plays exactly as it does on the

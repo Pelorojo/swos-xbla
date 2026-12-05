@@ -323,33 +323,33 @@ static void GivePad(PPCContext& ctx, u8* base, u32 user, u32 state) {
   swosrec::NotePad(0, base + state);
 }
 
-// --- the bench: left leaves it, as on the Amiga ---------------------------------------
+// --- the bench: left or right leaves it, as on the Amiga and PC ------------------------
 //
 // The bench is the PC game's (its variables at 0x824F1288..0x824F12F4): 0x824F1244 is non-zero
 // while it is up (30 when called; a match played by hand and recorded), 0x824F12A8 its state, 0
 // the list of the players on the bench. In that list the Amiga and PC code leave the bench on
-// left or right; the XBLA version leaves it only by the bench button. Here a left (D pad, left
-// stick, a joystick, the keyboard's) pressed in that list becomes a short press of the bench
+// left or right; the XBLA version leaves it only by the bench button. Here a left or right (D pad,
+// left stick, a joystick, the keyboard's) pressed in that list becomes a short press of the bench
 // button of the player's scheme, so the game leaves the bench its own way.
 namespace {
 constexpr u32 kBenchUp = 0x824F1244, kBenchState = 0x824F12A8;
 constexpr int16_t kStickDirection = 12931;  // where the game's left stick becomes a direction
 
-void LeaveBenchLeft(u8* base, u32 user, u32 state) {
-  static bool was_left[2] = {};
+void LeaveBenchSideways(u8* base, u32 user, u32 state) {
+  static bool was_side[2] = {};
   static ULONGLONG until[2] = {};
   u16 b = LoadU16(base, state + 4);
   const int16_t lx = static_cast<int16_t>(LoadU16(base, state + 8));
-  const bool left = (b & 0x0004) != 0 || lx < -kStickDirection;
+  const bool side = (b & 0x000C) != 0 || lx < -kStickDirection || lx > kStickDirection;  // left, right
   const bool bench_list = LoadU16(base, kBenchUp) != 0 && LoadU16(base, kBenchState) == 0;
   const ULONGLONG now = GetTickCount64();
-  if (left && !was_left[user] && bench_list) until[user] = now + 100;
-  was_left[user] = left;
+  if (side && !was_side[user] && bench_list) until[user] = now + 100;
+  was_side[user] = side;
   if (now >= until[user]) return;
-  b = static_cast<u16>((b & ~0x0004) | swoskeys::BenchButtons(base, user));  // the press, not the left
+  b = static_cast<u16>((b & ~0x000C) | swoskeys::BenchButtons(base, user));  // the press, not the direction
   base[state + 4] = static_cast<u8>(b >> 8);
   base[state + 5] = static_cast<u8>(b);
-  if (lx < -kStickDirection) {  // nor the stick's left
+  if (lx < -kStickDirection || lx > kStickDirection) {  // nor the stick's
     base[state + 8] = 0;
     base[state + 9] = 0;
   }
@@ -368,7 +368,7 @@ REX_HOOK_RAW(sub_82214150) {
     }
   }
   GivePad(ctx, base, user, state);
-  if (state && ctx.r3.u32 == 0 && user < 2) LeaveBenchLeft(base, user, state);
+  if (state && ctx.r3.u32 == 0 && user < 2) LeaveBenchSideways(base, user, state);
   if (state && swosxrpplay::Active()) {  // SWOS_PLAY_XRP: the recorded read instead
     if (WindowFocused() && KeyDown(VK_F10)) {
       swosxrpplay::Stop("F10");

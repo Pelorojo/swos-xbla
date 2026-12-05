@@ -25,7 +25,7 @@ note={
 'ui.fullscreen_exclusive':"With fullscreen: exclusive fullscreen (switches the monitor's mode) instead of borderless.",
 'ui.window_width':"Window width in pixels, 0 = the video mode width (ui.video_mode_width).",
 'ui.window_height':"Window height in pixels, 0 = the video mode height.",
-'ui.monitor':"Monitor to open on, 0 = the first.",
+'ui.monitor':"Monitor to open on: 1 = the first, 2 = the second, ...; 0 or one not there = the main monitor. Kept here when the window moves to another monitor.",
 'ui.aspect_ratio':"Window shape: stretch, 4:3, 5:4, 3:2, 16:10, 16:9, 21:9, 32:9.",
 'ui.resolution':"Video mode the game sees as a preset or WxH (e.g. '1920x1080'); empty: ui.video_mode_*.",
 'ui.cursor_timeout':"Seconds before an idle mouse cursor hides, 0 = never.",

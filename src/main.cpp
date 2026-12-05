@@ -13,6 +13,8 @@
 
 #include <rex/kernel/title_paths.h>
 #include <rex/kernel/title_runtime.h>
+#include <rex/ui/ui_system.h>
+#include <rex/utility.h>
 
 class SwosApp : public rex::app::TitleApp {
  public:
@@ -71,8 +73,19 @@ class SwosApp : public rex::app::TitleApp {
         return set;
     }
     swoswindow::Start();  // Alt+Enter or F11: window <-> fullscreen
-    return TitleApp::OnInit();
+    auto init = TitleApp::OnInit();
+    if (init && FindUI()) monitor_guard_ = GetUI().AddEventListener(monitor_keeper_);  // ui.monitor kept
+    return init;
   }
+
+  void OnRelease() override {
+    monitor_guard_.Reset();
+    TitleApp::OnRelease();
+  }
+
+ private:
+  swoswindow::MonitorKeeper monitor_keeper_;
+  rex::ScopeGuard monitor_guard_;  // after the keeper: removed first
 };
 
 REX_TITLE_APP(SwosApp)

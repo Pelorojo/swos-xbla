@@ -50,7 +50,7 @@ license_mask = 1
 # fullscreen = true
 # With fullscreen: exclusive fullscreen (switches the monitor's mode) instead of borderless.
 # fullscreen_exclusive = false
-# Monitor to open on, 0 = the first. (range 0..16)
+# Monitor to open on: 1 = the first, 2 = the second, ...; 0 or one not there = the main monitor. Kept here when the window moves to another monitor. (range 0..16)
 # monitor = 0
 # Smallest window width (range 0..16384)
 # min_width = 0

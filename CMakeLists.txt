@@ -30,6 +30,11 @@ endif ()
 
 rexglue_setup_target(swos)
 target_link_libraries(swos PRIVATE swos_common)
+# SDL3, the one ReXGlue's modules load (SDL3.dll next to the executable): src/swos_window.h asks it
+# which monitor the window is on.
+if (TARGET SDL3::SDL3-shared)
+  target_link_libraries(swos PRIVATE SDL3::SDL3-shared)
+endif ()
 
 # miniz (third_party/miniz, MIT): deflate and CRC-32 for the .XRP recordings.
 add_library(swos_miniz OBJECT src/miniz_impl.c)

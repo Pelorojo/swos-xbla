@@ -1,0 +1,7 @@
+// swos_default_toml.h - made by CMake from swos_default_toml.h.in: dist/SWOSX.example.toml, the
+// settings file the port writes on its first start (src/main.cpp). Edit that file, not this one.
+#pragma once
+
+namespace swosdefault {
+inline constexpr char kToml[] = R"swosx(@SWOS_DEFAULT_TOML@)swosx";
+}  // namespace swosdefault

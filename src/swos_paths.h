@@ -11,14 +11,17 @@
 //     profile\     ReXGlue's per player data (app.user_root): the game's own save container
 //                  user.dat, which src/swos_saves.h keeps in step with save\, and achievements
 //
-// On the first start the files the port kept next
-// to the executable before (swos.toml, user\, replays\) are copied over; the old ones stay. When
-// Documents cannot be found or the folder not made, everything stays next to the executable.
+// SWOSX.toml is written on the first start (WriteDefaultConfig: every setting, commented). The
+// folders the port kept next to the executable before (user\, replays\) are copied over once; the
+// old ones stay. When Documents cannot be found or the folder not made, everything stays next to
+// the executable (the settings in swos.toml there).
 #pragma once
 
 #include <windows.h>
 #include <shlobj.h>
 
+#include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <string>
 #include <system_error>
@@ -69,8 +72,6 @@ inline void CopyOldFiles() {
   if (!InDocuments()) return;
   std::error_code ec;
   const fs::path exe = ExeDir();
-  if (!fs::exists(ConfigFile(), ec) && fs::exists(exe / L"swos.toml", ec))
-    fs::copy_file(exe / L"swos.toml", ConfigFile(), ec);
   if (!fs::exists(ProfileDir(), ec)) {
     // (a first version of this layout kept ReXGlue's folders in save\: they move)
     std::vector<fs::path> dirs;
@@ -85,6 +86,20 @@ inline void CopyOldFiles() {
   if (!fs::exists(ReplayDir(), ec) && fs::is_directory(exe / L"replays", ec))
     fs::copy(exe / L"replays", ReplayDir(), fs::copy_options::recursive, ec);
   for (const fs::path& d : {SaveDir(), ProfileDir(), ReplayDir(), LogDir()}) fs::create_directories(d, ec);
+}
+
+// No settings file yet: `text` (every setting, commented, src/swos_default_toml.h) becomes it.
+inline void WriteDefaultConfig(const char* text) {
+  std::error_code ec;
+  if (fs::exists(ConfigFile(), ec)) return;
+  const fs::path tmp = ConfigFile().wstring() + L".tmp";
+  if (FILE* f = _wfopen(tmp.c_str(), L"wb")) {
+    const size_t n = std::strlen(text);
+    const bool ok = std::fwrite(text, 1, n, f) == n;
+    std::fclose(f);
+    if (ok) fs::rename(tmp, ConfigFile(), ec);
+    else fs::remove(tmp, ec);
+  }
 }
 
 }  // namespace swospaths

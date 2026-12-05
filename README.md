@@ -36,7 +36,9 @@ contains the recompiled game code.
    ```
    If you only have the console's package or a `.zip`, unpack it once with an STFS tool. A port
    that is already built can also import it (see *Game files*), into `Documents\SWOSX\assets`.
-   That folder works here too.
+   That folder works here too. The build only reads `default.xex` from `assets\`: on its first
+   start the port asks for the game as for any player (choose `assets\default.xex`), or set
+   `title.game_root` in `SWOSX.toml`.
 2. **ReXGlue SDK** (once, about an hour). The script checks out the tested commit:
    ```
    .\scripts\build_sdk.ps1 -Dir C:\dev\rexglue-sdk
@@ -79,18 +81,18 @@ files, such as an updated team database, are taken as they are and listed in the
 The files in `save\` can be copied, shared and backed up. The port keeps them in step with the
 game's own save container.
 
-On the first start, the build's `swos.toml` next to `swos.exe` is copied to `SWOSX.toml`. That
-copy carries the game folder of the build (`title.game_root`). If Documents cannot be used,
-everything stays next to the executable.
+On the first start the port writes `SWOSX.toml` with every setting, each one commented and set
+to its default (the same text as `dist/SWOSX.example.toml`). If Documents cannot be used,
+everything stays next to the executable, and the settings are in `swos.toml` there.
 
 ## Settings
 
-`dist/SWOSX.example.toml` lists every setting with its default and a comment. Copy the lines you
-want into `SWOSX.toml`. The most used ones:
+`SWOSX.toml` lists every setting with its default and a comment. To change one, remove the `#` in
+front of it and set the value. The most used ones:
 
 | Setting | Default | Note |
 |---|---|---|
-| `title.game_root` | the build's `assets\` | empty: `Documents\SWOSX\assets` |
+| `title.game_root` | empty | the game folder; empty: `Documents\SWOSX\assets` |
 | `ui.fullscreen` | `true` | F11 or Alt+Enter switches; the choice is kept in `SWOSX.toml` |
 | `kernel.license_mask` | `1` | full game; `0` runs the trial (CLASSIC graphics locked) |
 | `hid.shared_pads` | `true` | every pad controls player 1 |
@@ -150,7 +152,7 @@ and it also plays the game's own `.HIL` highlights from `save\`.
 |---|---|
 | `swos_manifest.toml` | ReXGlue codegen manifest (`setjmp`/`longjmp` addresses) |
 | `src/` | program entry (`main.cpp`), hooks (`swos_hooks.cpp`) and the port's own parts (`swos_*.h`) |
-| `dist/` | runtime config templates copied next to the exe; `SWOSX.example.toml` |
+| `dist/` | `SWOSX.example.toml` (built into the exe as the first `SWOSX.toml`), `gamecontrollerdb.txt` |
 | `scripts/` | SDK build, game build, launcher |
 | `docs/TECHNICAL_NOTES.md` | how the port was brought up, every fix explained |
 | `docs/XRP_FORMAT.md` | the recording format |

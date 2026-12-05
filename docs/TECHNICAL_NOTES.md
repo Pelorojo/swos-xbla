@@ -32,7 +32,7 @@ ReXGlue finds everything else by itself, including 28 functions in `.pdata` gaps
 short-offset jump table with a `nop` before its `bctr` at 0x82342720 (16 entries, index in r24),
 which XenonAnalyse misses.
 
-## Runtime settings (`dist/swos.toml.in`)
+## Runtime settings (`dist/SWOSX.example.toml`, active in the first `SWOSX.toml`)
 
 - `kernel.license_mask = 1`. ReXGlue defaults to 0, which makes the game run as the trial: the
   menu shows UNLOCK FULL GAME and GAME GRAPHICS is locked to ENHANCED.

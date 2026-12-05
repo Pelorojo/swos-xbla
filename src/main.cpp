@@ -4,6 +4,7 @@
 #include <rex/settings_registry.h>
 
 #include "generated/default/swos_init.h"
+#include "swos_default_toml.h"
 #include "swos_paths.h"
 #include "swos_settings.h"
 #include "swos_import.h"
@@ -21,6 +22,7 @@ class SwosApp : public rex::app::TitleApp {
   // The player's files in Documents\SWOSX (src/swos_paths.h), set before the config file is read.
   rex::Result<void> OnConfigure(rex::SettingsRegistry& settings) override {
     swospaths::CopyOldFiles();
+    swospaths::WriteDefaultConfig(swosdefault::kToml);  // the first start: SWOSX.toml, every setting
     const std::pair<const char*, std::filesystem::path> paths[] = {
         {"app.config_file", swospaths::ConfigFile()},
         {"app.user_root", swospaths::ProfileDir()},

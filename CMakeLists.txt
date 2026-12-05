@@ -38,21 +38,16 @@ if (WIN32)
   target_link_libraries(swos PRIVATE bcrypt comdlg32)  # the import's SHA-1 and file dialog
 endif ()
 
-# Runtime config next to the exe: settings (swos.toml) and the SDL pad
-# mappings. Copied only if missing, so local edits in the build folder stay.
-# swos.toml gets the game folder written in; by default the repo's assets/.
-set(SWOS_GAME_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/assets" CACHE PATH
-    "Folder with the original game files (default.xex, data/, SWOS.xzp)")
-file(TO_NATIVE_PATH "${SWOS_GAME_ROOT}" SWOS_GAME_ROOT_NATIVE)
-configure_file(dist/swos.toml.in "${CMAKE_CURRENT_BINARY_DIR}/swos.toml" @ONLY)
+# The settings file the exe writes on its first start (Documents\SWOSX\SWOSX.toml, when there is
+# none yet): dist/SWOSX.example.toml, built in as swos_default_toml.h.
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/dist/SWOSX.example.toml" SWOS_DEFAULT_TOML)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+             "${CMAKE_CURRENT_SOURCE_DIR}/dist/SWOSX.example.toml")
+configure_file(src/swos_default_toml.h.in "${CMAKE_CURRENT_BINARY_DIR}/swos_default_toml.h" @ONLY)
+target_include_directories(swos PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 
-set(SWOS_RUNTIME_FILES
-    "${CMAKE_CURRENT_BINARY_DIR}/swos.toml"
-    "${CMAKE_CURRENT_SOURCE_DIR}/dist/gamecontrollerdb.txt")
-foreach (cfg ${SWOS_RUNTIME_FILES})
-  get_filename_component(cfg_name "${cfg}" NAME)
-  add_custom_command(TARGET swos POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -DSRC=${cfg}
-            -DDST=$<TARGET_FILE_DIR:swos>/${cfg_name}
-            -P ${CMAKE_CURRENT_SOURCE_DIR}/dist/copy_if_missing.cmake)
-endforeach ()
+# The SDL pad mappings next to the exe. Copied only if missing, so local edits stay.
+add_custom_command(TARGET swos POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}/dist/gamecontrollerdb.txt
+          -DDST=$<TARGET_FILE_DIR:swos>/gamecontrollerdb.txt
+          -P ${CMAKE_CURRENT_SOURCE_DIR}/dist/copy_if_missing.cmake)

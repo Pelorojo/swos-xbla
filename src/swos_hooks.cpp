@@ -283,62 +283,6 @@ bool WindowFocused() {
 
 bool KeyDown(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
 
-// (temporary) keyboard debug log
-void KbLog(const char* what, u32 user, u32 keys, u32 focused, u32 result) {
-  static std::set<std::string> seen;
-  const std::string key = std::string(what) + std::to_string(user) + ":" + std::to_string(keys) + ":" +
-                          std::to_string(focused) + ":" + std::to_string(result);
-  if (!seen.insert(key).second || seen.size() > 400) return;
-  if (FILE* f = std::fopen("swos_kb.log", "a")) {
-    std::fprintf(f, "%s user %u keys %04X focused %u result %u\n", what, user, keys, focused, result);
-    std::fclose(f);
-  }
-}
-
-
-// (temporary) on every F12 press: dump .data/.bss and what its heap pointers point to, to find
-// the classic menus' current entry.
-void EnterDump(const u8* base) {
-  static bool was = false;
-  static int n = 0;
-  const bool down = KeyDown(VK_F12);
-  if (down == was) return;
-  was = down;
-  if (!down) return;
-  constexpr u32 kLo = 0x82490000, kHi = 0x826E4B4C;
-  char name[64];
-  std::snprintf(name, sizeof name, "swos_dump_%02d.bin", n);
-  if (FILE* f = std::fopen(name, "wb")) {
-    std::fwrite(base + kLo, 1, kHi - kLo, f);
-    std::fclose(f);
-  }
-  // targets: for every u32 in the range that points outside the image into committed memory,
-  // 128 bytes at that address
-  std::snprintf(name, sizeof name, "swos_dumpptr_%02d.bin", n);
-  if (FILE* f = std::fopen(name, "wb")) {
-    std::set<u32> done;
-    for (u32 a = kLo; a + 4 <= kHi; a += 4) {
-      const u32 v = LoadU32(base, a);
-      if (v < 0x10000 || (v >= 0x82000000 && v < 0x82800000) || (v & 3) != 0) continue;
-      if (v >= 0xF0000000 || !done.insert(v).second || done.size() > 300000) continue;
-      MEMORY_BASIC_INFORMATION mi;
-      const u8* h = base + v;
-      if (VirtualQuery(h, &mi, sizeof mi) != sizeof mi || mi.State != MEM_COMMIT) continue;
-      const u8* end = static_cast<const u8*>(mi.BaseAddress) + mi.RegionSize;
-      if (h + 128 > end || (mi.Protect & (PAGE_READONLY | PAGE_READWRITE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE)) == 0) continue;
-      const u32 be = _byteswap_ulong(v);
-      std::fwrite(&be, 4, 1, f);
-      std::fwrite(h, 1, 128, f);
-    }
-    std::fclose(f);
-  }
-  if (FILE* f = std::fopen("swos_kb.log", "a")) {
-    std::fprintf(f, "dump %02d gameState %u\n", n, LoadU16(base, 0x824F20F0));
-    std::fclose(f);
-  }
-  ++n;
-}
-
 // the keys of [swos.keys] (src/swos_keys.h): menu = a menu screen's keystrokes, else a match's
 // pad state (by player 1's key table in guest memory, base)
 u16 KeyboardButtons(const u8* base, bool menu = false) { return swoskeys::Keys().Buttons(menu, base); }
@@ -355,11 +299,9 @@ extern "C" void __imp__sub_82214150(PPCContext& ctx, u8* base);
 
 // The pad as the title gets it: the real one, with the keyboard added to user 0's.
 static void GivePad(PPCContext& ctx, u8* base, u32 user, u32 state) {
-  KbLog("state", user, KeyboardButtons(base), WindowFocused(), ctx.r3.u32);
   swosrec::g_base = base;
   if (state != 0 && ctx.r3.u32 == 0) swosrec::NotePad(user, base + state);  // the pad as it is
   if (user != 0 || state == 0 || (!WindowFocused() && !swosrec::Autopilot())) return;
-  EnterDump(base);
 
   static u16 last_keys = 0;
   static u32 changes = 0;
@@ -442,15 +384,7 @@ REX_HOOK_RAW(sub_82214160) {
   const u32 out = ctx.r5.u32;
   // Events not taken within 300 ms are dropped, or a press would come out seconds later, behind
   // stale ones, on a screen that does not poll for keystrokes.
-  auto evlog = [&](const char* what, u16 vk, u16 flags) {  // (temporary)
-    if (FILE* f = std::fopen("swos_kb.log", "a")) {
-      std::fprintf(f, "%llu %s user %u vk %04X flags %u poll %08X from %08X\n", now, what, user, vk, flags,
-                   ctx.r4.u32, static_cast<u32>(ctx.lr));
-      std::fclose(f);
-    }
-  };
   while (!queue.empty() && now - queue.front().time > 300) {
-    evlog("dropped", queue.front().vk_pad, queue.front().flags);
     queue.pop_front();
   }
   // Only polls that ask for pad events (flags bit 0, XINPUT_FLAG_GAMEPAD) get them: sub_821647F0
@@ -460,7 +394,6 @@ REX_HOOK_RAW(sub_82214160) {
   if (!queue.empty() && out != 0 && (user == 0 || user == 255) && (flags_in & 1) != 0) {
     const u16 vk = queue.front().vk_pad, flags = queue.front().flags;
     queue.pop_front();
-    evlog("given", vk, flags);
     u8* p = base + out;  // XINPUT_KEYSTROKE: VirtualKey, Unicode, Flags (u16), UserIndex, HidCode
     p[0] = static_cast<u8>(vk >> 8);
     p[1] = static_cast<u8>(vk);

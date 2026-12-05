@@ -46,6 +46,25 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
 configure_file(src/swos_default_toml.h.in "${CMAKE_CURRENT_BINARY_DIR}/swos_default_toml.h" @ONLY)
 target_include_directories(swos PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 
+# The executable's icon: the game's own TitleIcon.png from assets\ (64x64), wrapped into an .ico at
+# build time by tools/png2ico.c. Like default.xex it comes from the player's copy of the game and is
+# never part of this repository. Without it the exe simply has no icon.
+set(SWOS_TITLE_ICON "${CMAKE_CURRENT_SOURCE_DIR}/assets/TitleIcon.png")
+if (WIN32 AND EXISTS "${SWOS_TITLE_ICON}")
+  enable_language(RC)
+  add_executable(swos_png2ico tools/png2ico.c)
+  set_target_properties(swos_png2ico PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/tools")
+  set(SWOS_ICO "${CMAKE_CURRENT_BINARY_DIR}/swos.ico")
+  add_custom_command(OUTPUT "${SWOS_ICO}"
+    COMMAND swos_png2ico "${SWOS_TITLE_ICON}" "${SWOS_ICO}"
+    DEPENDS swos_png2ico "${SWOS_TITLE_ICON}"
+    COMMENT "Icon from the game's TitleIcon.png")
+  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/swos_icon.rc" "1 ICON \"${SWOS_ICO}\"\n")
+  target_sources(swos PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/swos_icon.rc")
+  set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/swos_icon.rc" PROPERTIES
+                              OBJECT_DEPENDS "${SWOS_ICO}")
+endif ()
+
 # The SDL pad mappings next to the exe. Copied only if missing, so local edits stay.
 add_custom_command(TARGET swos POST_BUILD
   COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}/dist/gamecontrollerdb.txt

@@ -96,6 +96,7 @@ The game itself is unchanged. These are the only differences:
    .\scripts\build.ps1 -SdkDir C:\dev\rexglue-sdk\out\install\win-amd64
    ```
    Codegen runs first and writes `generated\` (about 70 MB of C++), then everything compiles.
+   The exe's icon is the game's own `TitleIcon.png` from `assets\`, built in the same way.
    Keep `-Jobs` at 3-4 on 16 GB RAM.
 4. **Play:** start `out\build\win-amd64\RelWithDebInfo\swos.exe`, or `scripts\run.bat`, which
    always starts it in a 1280x720 window.
@@ -207,7 +208,7 @@ of the game's own `.HIL` highlights (from `save\`) in SWOS United is in the work
 | `docs/CONTROL_SCHEMES.md` | the game's three control schemes |
 | `docs/GAMEPLAY_COMPARISON.md` | XBLA gameplay vs. SWOS United's AMIGA / XBOX / AMIGA60 styles |
 | `third_party/miniz/` | deflate and CRC-32 (MIT) |
-| `tools/` | XEX dumper, Ghidra scripts, `.XRP` tool, example-config generator |
+| `tools/` | XEX dumper, Ghidra scripts, `.XRP` tool, example-config generator, `png2ico.c` (the icon, used by the build) |
 
 ## Legal
 

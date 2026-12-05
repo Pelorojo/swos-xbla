@@ -29,7 +29,18 @@ $env:CMAKE_PREFIX_PATH = $SdkDir
 $env:PATH = "$SdkDir\bin;$env:PATH"
 
 Set-Location $root
-if ($Reconfigure -or !(Test-Path "out\build\win-amd64\build.ninja")) {
+# The generated sources come into the build only when sources.cmake (written by codegen) exists
+# at configure time. On a fresh checkout it does not yet, and the configure dependency on it is
+# not set either, so: configure, run codegen alone, configure again with its list, then build.
+# Without that the first build links without the recompiled code (kPPCImageConfig undefined).
+$sources = "generated\default\sources.cmake"
+if ($Reconfigure -or !(Test-Path "out\build\win-amd64\build.ninja") -or !(Test-Path $sources)) {
+  cmake --preset win-amd64
+  if ($LASTEXITCODE) { exit $LASTEXITCODE }
+}
+if (!(Test-Path $sources)) {
+  cmake --build --preset "win-amd64-$Config" -j $Jobs --target swos_codegen
+  if ($LASTEXITCODE) { exit $LASTEXITCODE }
   cmake --preset win-amd64
   if ($LASTEXITCODE) { exit $LASTEXITCODE }
 }

@@ -211,6 +211,23 @@ of the game's own `.HIL` highlights (from `save\`) in SWOS United is in the work
 | `third_party/miniz/` | deflate and CRC-32 (MIT) |
 | `tools/` | XEX dumper, Ghidra scripts, `.XRP` tool, example-config generator, `png2ico.c` (the icon, used by the build) |
 
+## Credits
+
+*Sensible World of Soccer* was made by **Sensible Software** (1994-96): program code by **Chris
+Chapman**, graphics by **Jon Hare** and **Stoo Cambridge**, music and sound by **Richard Joseph**,
+**Alex Joseph**, **Graham King** and **Jason Page**, the soundtrack by Jon Hare, Jason Page and
+Richard Joseph, vocals by **Jacks Read**.
+
+The Xbox Live Arcade version (2007/08) was converted by **Kuju Sheffield**, part of **Kuju
+Entertainment**: Mark Adamson, Stoo Cambridge, Roger Godfrey, Derek Johnson, Chris Williams, and
+Mike Montgomery on the network code. It was published by **Codemasters**, which has been part of
+**Electronic Arts** since 2021.
+
+The full credits come with the game, in `data\Credits\en_credits.html`.
+
+This port is built with the [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk), whose runtime
+comes from [Xenia](https://github.com/xenia-project/xenia).
+
 ## Legal
 
 Sensible World of Soccer is a trademark of its owners. This repository contains no game code or

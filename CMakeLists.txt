@@ -31,7 +31,7 @@ endif ()
 rexglue_setup_target(swos)
 target_link_libraries(swos PRIVATE swos_common)
 
-# miniz (third_party/miniz, public domain): deflate and CRC-32 for the .XRP recordings.
+# miniz (third_party/miniz, MIT): deflate and CRC-32 for the .XRP recordings.
 add_library(swos_miniz OBJECT src/miniz_impl.c)
 target_link_libraries(swos PRIVATE swos_miniz)
 if (WIN32)

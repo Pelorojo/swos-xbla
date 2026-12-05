@@ -4,14 +4,18 @@ A native Windows build of **Sensible World of Soccer** for Xbox Live Arcade (200
 statically recompiling the Xbox 360 executable to C++ with the
 [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk). No emulator runs at play time.
 
-**No game files are included.** You need your own copy of the XBLA game (title ID `58410869`);
-the build reads `default.xex` from it and the game loads its data from it at runtime. The
-recompiled C++ is generated on your machine during the build and is never committed.
+**No game files are included, and none may be shipped with the port.** You need your own copy of
+the XBLA game (title ID `58410869`). The build reads `default.xex` from it, and the game loads its
+data from it at runtime. The recompiled C++ is generated on your machine during the build and is
+never committed. For the same reason there are no prebuilt `swos.exe` releases: the executable
+contains the recompiled game code.
 
 ## Status
 
-- Boots, menus, full matches with CLASSIC and ENHANCED graphics, highlights and options save.
+- Boots, menus, full matches with CLASSIC and ENHANCED graphics, highlights and saves.
 - Locked 60 fps at native 1280x720 on a GTX 1050 Ti (Direct3D 12; Vulkan works too).
+- Every match is recorded to an `.XRP` file (see *Recordings*).
+- Keyboard controls follow the control scheme chosen in the game (see *Controls*).
 - Fix: the in-match result panel now leaves as soon as play resumes (see `docs/TECHNICAL_NOTES.md`).
 - Not tested: Xbox Live features, two-player setups beyond shared pads, Linux/macOS.
 
@@ -25,12 +29,15 @@ recompiled C++ is generated on your machine during the build and is never commit
 
 ## Build
 
-1. **Game files.** Put your SWOS XBLA folder (the one with `default.xex`, `SWOS.xzp`, `data\`) at
-   `assets\` in this repo, as a copy or a junction:
+1. **Game files.** The build needs the game's files unpacked in a folder (`default.xex`,
+   `SWOS.xzp`, `data\`). Put that folder at `assets\` in this repo, as a copy or a junction:
    ```
    mklink /J assets D:\path\to\SWOS_XBLA
    ```
-2. **ReXGlue SDK** (once, about an hour):
+   If you only have the console's package or a `.zip`, unpack it once with an STFS tool. A port
+   that is already built can also import it (see *Game files*), into `Documents\SWOSX\assets`.
+   That folder works here too.
+2. **ReXGlue SDK** (once, about an hour). The script checks out the tested commit:
    ```
    .\scripts\build_sdk.ps1 -Dir C:\dev\rexglue-sdk
    ```
@@ -40,42 +47,120 @@ recompiled C++ is generated on your machine during the build and is never commit
    ```
    Codegen runs first and writes `generated\` (about 70 MB of C++), then everything compiles.
    Keep `-Jobs` at 3-4 on 16 GB RAM.
-4. **Play:** `scripts\run.bat` (window), or start
-   `out\build\win-amd64\RelWithDebInfo\swos.exe` (fullscreen).
+4. **Play:** start `out\build\win-amd64\RelWithDebInfo\swos.exe`, or `scripts\run.bat`, which
+   always starts it in a 1280x720 window.
+
+## Game files
+
+At start the port looks for `default.xex` in `title.game_root`, then in `Documents\SWOSX\assets`.
+If neither has it, the port asks for the game and imports it into `Documents\SWOSX\assets`.
+It accepts:
+
+- the package as the console keeps it: `Content\0000000000000000\58410869\000D0000\<file>`
+  (STFS, magic `LIVE`, `PIRS` or `CON `), copied off the console's drive or a USB stick;
+- a `.zip` holding that package, or holding the files themselves;
+- `default.xex` in a folder with the game's files, as an emulator keeps them unpacked.
+
+You can also drop the package or `.zip` onto `swos.exe`. Every file is checked against the version
+this port is recompiled from (size and SHA-1). `default.xex` has to match exactly. Changed data
+files, such as an updated team database, are taken as they are and listed in the report.
+
+## Your files: `Documents\SWOSX`
+
+| Path | Content |
+|---|---|
+| `SWOSX.toml` | the settings |
+| `assets\` | the imported game files |
+| `save\` | the saves, one file each (`.HIL`, `.CAR`, `.SEA`, ..., `OPTIONS.OPT`) |
+| `replays\` | the match recordings (`.XRP`) and `xrp.log` |
+| `logs\` | log files |
+| `profile\` | ReXGlue's per-player data: the game's own save container, achievements |
+
+The files in `save\` can be copied, shared and backed up. The port keeps them in step with the
+game's own save container.
+
+On the first start, the build's `swos.toml` next to `swos.exe` is copied to `SWOSX.toml`. That
+copy carries the game folder of the build (`title.game_root`). If Documents cannot be used,
+everything stays next to the executable.
 
 ## Settings
 
-The build writes `swos.toml` and `gamecontrollerdb.txt` next to `swos.exe` once; later builds do
-not overwrite them, so edit them there.
+`dist/SWOSX.example.toml` lists every setting with its default and a comment. Copy the lines you
+want into `SWOSX.toml`. The most used ones:
 
 | Setting | Default | Note |
 |---|---|---|
-| `title.game_root` | `assets\` of this repo | another folder: `-DSWOS_GAME_ROOT=...` at configure time, or edit the file |
+| `title.game_root` | the build's `assets\` | empty: `Documents\SWOSX\assets` |
+| `ui.fullscreen` | `true` | F11 or Alt+Enter switches; the choice is kept in `SWOSX.toml` |
 | `kernel.license_mask` | `1` | full game; `0` runs the trial (CLASSIC graphics locked) |
 | `hid.shared_pads` | `true` | every pad controls player 1 |
 | `gpu.resolution_scale_x/y` | `1` | 2 = 2560x1440, needs a strong GPU |
 | `gpu.xenos.swap_post_effect` | `fxaa` | `none` to turn off |
+| `swos.auto_save` | `false` | `true`: keep every match as a dated `.XRP`, not only `LATEST.XRP` |
+| `swos.keys.*` | see below | the keyboard |
 
 Any setting also works on the command line, e.g. `swos.exe --ui.fullscreen=false`.
-In game: F3 debug overlay (fps), F4 settings overlay.
+F4 in the game opens ReXGlue's settings overlay, and F3 its debug overlay with the fps.
+A key changed in F4 applies at once and is written into `SWOSX.toml`.
 
-Pads SDL does not know need a line in `gamecontrollerdb.txt`; see
+Note: the overlay's own *Save* button rewrites `SWOSX.toml` without its comments.
+
+## Controls
+
+**Pads.** Any pad SDL knows works as an Xbox 360 pad. Pads SDL does not know need a line in
+`gamecontrollerdb.txt` next to `swos.exe`; see
 [SDL_GameControllerDB](https://github.com/mdqinc/SDL_GameControllerDB).
+
+**Keyboard.** In a match the keys are bound to the game's functions, not to pad buttons. The
+game's CONTROLS screen offers three control schemes. Each one puts the functions on other pad
+buttons, and the port always presses the button the chosen scheme has for that function. So
+Space always saves a highlight and never shoots. The menus are always A = choose, B = back.
+
+| `[swos.keys]` | Default | Does |
+|---|---|---|
+| `fire` | Ctrl | fire |
+| `fire2` | Shift | second fire button: bench |
+| `highlight` | Space | save a highlight (in a replay) |
+| `replay` | R | replay |
+| `stats` | S | match statistics |
+| `subs`, `f2` | – | not verified yet, unbound |
+| `pause` | Esc | pause menu (START) |
+| `up`, `down`, `left`, `right` | arrow keys | D pad |
+| `menu_select` | Return, Ctrl | menus: A |
+| `menu_back` | Backspace, Space | menus: B |
+| `menu_x`, `menu_y` | X, Y | menus: X, Y |
+
+Several keys go comma-separated, e.g. `fire = 'Control, A'`. The key names are ReXGlue's:
+`Control`, `Shift`, `Alt`, `Return`, `Space`, `Backspace`, `Escape`, `Up`, `A`-`Z`, `0`-`9`,
+`F1`-`F24`, `Numpad0`.., `Tab`, ... An empty value means no key. The keyboard always plays as
+player 1. The schemes are listed in `docs/CONTROL_SCHEMES.md`.
+
+**Window.** F11, Alt+Enter or AltGr+Enter switches between window and fullscreen.
+
+## Recordings
+
+Every match is written to `Documents\SWOSX\replays\LATEST.XRP` when the result screen comes up.
+With `swos.auto_save = true`, each match is also kept as `replays\YYYYMMDD-HHMMSS.XRP`. The format
+(`docs/XRP_FORMAT.md`) is a sibling of SWOS United's `.SRP`. SWOS United plays these files,
+and it also plays the game's own `.HIL` highlights from `save\`.
 
 ## Repository layout
 
 | Path | Content |
 |---|---|
 | `swos_manifest.toml` | ReXGlue codegen manifest (`setjmp`/`longjmp` addresses) |
-| `src/` | program entry and hooks (`swos_hooks.cpp`) |
-| `dist/` | runtime config templates copied next to the exe |
+| `src/` | program entry (`main.cpp`), hooks (`swos_hooks.cpp`) and the port's own parts (`swos_*.h`) |
+| `dist/` | runtime config templates copied next to the exe; `SWOSX.example.toml` |
 | `scripts/` | SDK build, game build, launcher |
 | `docs/TECHNICAL_NOTES.md` | how the port was brought up, every fix explained |
+| `docs/XRP_FORMAT.md` | the recording format |
+| `docs/CONTROL_SCHEMES.md` | the game's three control schemes |
 | `docs/GAMEPLAY_COMPARISON.md` | XBLA gameplay vs. SWOS United's AMIGA / XBOX / AMIGA60 styles |
-| `tools/` | XEX dumper and Ghidra scripts used for the analysis |
+| `third_party/miniz/` | deflate and CRC-32 (MIT) |
+| `tools/` | XEX dumper, Ghidra scripts, `.XRP` tool, example-config generator |
 
 ## Legal
 
 Sensible World of Soccer is a trademark of its owners. This repository contains no game code or
-data; it only holds the build setup and small patches applied to a recompilation that you
-generate from a copy of the game you own.
+data. It holds only the build setup and the port's own code, which is applied to a recompilation
+that you generate from a copy of the game you own.

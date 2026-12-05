@@ -1,0 +1,82 @@
+diff --git a/src/xam/xam_user.cpp b/src/xam/xam_user.cpp
+index 9da1adb3..7a1db64a 100644
+--- a/src/xam/xam_user.cpp
++++ b/src/xam/xam_user.cpp
+@@ -9,6 +9,8 @@
+  * @modified    Tom Clay, 2026 - Adapted for ReXGlue runtime
+  */
+ 
++#include <cstdlib>
++#include <string>
+ #include "xam/xam_state.h"
+ #include <cstring>
+ 
+@@ -42,6 +44,21 @@ namespace xam {
+ 
+ using namespace rex::kernel;
+ 
++// Local change (SWOS two player recordings): with REX_EXTRA_LOCAL_USERS=n in the environment,
++// users 1..n count as signed in locally too (a title that wants a second profile for its second
++// pad gets one). Without it only user 0 is signed in, as before.
++static bool ExtraLocalUser(u32 user_index) {
++  static const int extra = [] {
++    char v[8] = {};
++    size_t len = 0;
++    return getenv_s(&len, v, sizeof v, "REX_EXTRA_LOCAL_USERS") == 0 && len ? std::atoi(v) : 0;
++  }();
++  return user_index >= 1 && user_index < 4 && static_cast<int>(user_index) <= extra;
++}
++static std::string ExtraLocalUserName(u32 user_index) {
++  return "Player" + std::to_string(user_index + 1);
++}
++
+ i32 XamUserGetXUID_entry(u32 user_index, u32 type_mask, MappedU64 xuid_ptr) {
+   REX_ASSERT(type_mask == 1 || type_mask == 2 || type_mask == 3 || type_mask == 4 ||
+              type_mask == 7);
+@@ -58,6 +75,12 @@ i32 XamUserGetXUID_entry(u32 user_index, u32 type_mask, MappedU64 xuid_ptr) {
+         xuid = user_profile.GetXUID();
+         result = kernel::X_E_SUCCESS;
+       }
++    } else if (ExtraLocalUser(user_index)) {
++      auto& user_profile = CurrentXAM().GetUserProfile();
++      if (user_profile.GetType() & type_mask & (1 | 2 | 4)) {
++        xuid = user_profile.GetXUID() + user_index;
++        result = kernel::X_E_SUCCESS;
++      }
+     }
+   } else {
+     result = kernel::X_E_INVALIDARG;
+@@ -72,6 +95,8 @@ u32 XamUserGetSigninState_entry(u32 user_index) {
+     if (user_index == 0) {
+       auto& user_profile = CurrentXAM().GetUserProfile();
+       signin_state = user_profile.GetSigninState();
++    } else if (ExtraLocalUser(user_index)) {
++      signin_state = 1;  // signed in locally
+     }
+   }
+   return signin_state;
+@@ -94,6 +119,12 @@ i32 XamUserGetSigninInfo_entry(u32 user_index, [[maybe_unused]] u32 flags,
+   }
+ 
+   std::memset(info, 0, sizeof(X_USER_SIGNIN_INFO));
++  if (ExtraLocalUser(user_index)) {
++    info->xuid = CurrentXAM().GetUserProfile().GetXUID() + user_index;
++    info->signin_state = 1;
++    rex::string::CopyTruncating(info->name, ExtraLocalUserName(user_index), rex::CountOf(info->name));
++    return kernel::X_E_SUCCESS;
++  }
+   if (user_index) {
+     return static_cast<i32>(kernel::X_E_NO_SUCH_USER);
+   }
+@@ -110,6 +141,11 @@ u32 XamUserGetName_entry(u32 user_index, MappedString buffer, u32 buffer_len) {
+     return kernel::X_E_INVALIDARG;
+   }
+ 
++  if (ExtraLocalUser(user_index)) {
++    rex::string::CopyTruncating(buffer, ExtraLocalUserName(user_index),
++                                std::min(buffer_len, static_cast<u32>(16)));
++    return kernel::X_E_SUCCESS;
++  }
+   if (user_index) {
+     return kernel::X_E_NO_SUCH_USER;
+   }

@@ -1,0 +1,35 @@
+diff --git a/src/ui/prompt.cpp b/src/ui/prompt.cpp
+index 079513ad..6402dc0e 100644
+--- a/src/ui/prompt.cpp
++++ b/src/ui/prompt.cpp
+@@ -1,5 +1,6 @@
+ #include "ui/prompt.h"
+ 
++#include <algorithm>
+ #include <format>
+ 
+ #include <imgui.h>
+@@ -85,7 +86,6 @@ void PromptDialog::DrawInput() {
+ }
+ 
+ bool PromptDialog::Draw(ImGuiIO& io) {
+-  (void)io;
+   bool first_draw = false;
+   if (!opened_) {
+     ImGui::OpenPopup(label_.c_str());
+@@ -98,7 +98,14 @@ bool PromptDialog::Draw(ImGuiIO& io) {
+     return false;
+   }
+   if (!config_.body.empty()) {
+-    ImGui::TextWrapped("%s", config_.body.c_str());
++    // An auto-resizing popup has no width of its own to wrap at: TextWrapped would wrap at the
++    // window's current, minimal width, a few letters a line. Wrap at a set width instead, the
++    // text's own when shorter.
++    const float limit = std::min(ImGui::GetFontSize() * 32.0f, io.DisplaySize.x * 0.8f);
++    const float wrap = std::min(ImGui::CalcTextSize(config_.body.c_str()).x, limit);
++    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + wrap);
++    ImGui::TextUnformatted(config_.body.c_str());
++    ImGui::PopTextWrapPos();
+   }
+   if (first_draw) {
+     ImGui::SetKeyboardFocusHere();

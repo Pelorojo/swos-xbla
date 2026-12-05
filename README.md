@@ -88,7 +88,8 @@ The game itself is unchanged. These are the only differences:
    That folder works here too. The build only reads `default.xex` from `assets\`: on its first
    start the port asks for the game as for any player (choose `assets\default.xex`), or set
    `title.game_root` in `SWOSX.toml`.
-2. **ReXGlue SDK** (once, about an hour). The script checks out the tested commit:
+2. **ReXGlue SDK** (once, about an hour). The script checks out the tested commit and applies
+   the port's fixes to it from `patches\rexglue` (see the script for what each one does):
    ```
    .\scripts\build_sdk.ps1 -Dir C:\dev\rexglue-sdk
    ```
@@ -211,6 +212,7 @@ of the game's own `.HIL` highlights (from `save\`) in SWOS United is in the work
 | `src/` | program entry (`main.cpp`), hooks (`swos_hooks.cpp`) and the port's own parts (`swos_*.h`) |
 | `dist/` | `SWOSX.example.toml` and `gamecontrollerdb.txt`, built into the exe and written to `Documents\SWOSX` on the first start |
 | `scripts/` | SDK build, game build, launcher |
+| `patches/rexglue/` | fixes to the ReXGlue SDK, applied by `scripts/build_sdk.ps1` |
 | `docs/TECHNICAL_NOTES.md` | how the port was brought up, every fix explained |
 | `docs/XRP_FORMAT.md` | the recording format |
 | `docs/CONTROL_SCHEMES.md` | the game's three control schemes |

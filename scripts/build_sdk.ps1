@@ -1,6 +1,9 @@
 <#
 .SYNOPSIS
-  Clone (if needed), build and install the ReXGlue SDK this project was made with.
+  Clone (if needed), patch, build and install the ReXGlue SDK this project was made with.
+  The patches in patches\rexglue are applied once each (one already in is skipped):
+    0001  message boxes wrap their text at a set width (ImGui wrapped it at a few letters a line)
+    0002  REX_EXTRA_LOCAL_USERS=n signs in local users 1..n too (two-pad play, off without it)
 .EXAMPLE
   .\scripts\build_sdk.ps1 -Dir C:\dev\rexglue-sdk
 #>
@@ -14,6 +17,13 @@ if (!(Test-Path $Dir)) {
   git clone https://github.com/rexglue/rexglue-sdk.git $Dir
   git -C $Dir checkout $Commit
   git -C $Dir submodule update --init --recursive
+}
+foreach ($patch in Get-ChildItem "$PSScriptRoot\..\patches\rexglue\*.patch" | Sort-Object Name) {
+  git -C $Dir apply --reverse --check $patch.FullName 2>$null
+  if ($LASTEXITCODE -eq 0) { Write-Host "$($patch.Name): already applied"; continue }
+  git -C $Dir apply $patch.FullName
+  if ($LASTEXITCODE) { throw "$($patch.Name) does not apply to $Dir" }
+  Write-Host "$($patch.Name): applied"
 }
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Llvm.Clang -property installationPath
